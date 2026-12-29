@@ -1,0 +1,9 @@
+200 families of 8 texts, 7 sentences at the start. Share of texts whose parent was found.
+
+changes per copy  with times  "certain" links right  marked uncertain  without times (either direction)
+               0         57%                   100%               63%                               57%
+               1         87%                   100%               21%                               87%
+               2         96%                   100%                8%                               96%
+               4         99%                   100%                2%                               99%
+
+unrelated texts built from the same words: 43 false links in 1400

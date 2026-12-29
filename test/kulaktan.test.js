@@ -1,0 +1,47 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const K = require('../kulaktan.js'), E = require('../examples.js'), I = K._internals;
+const run = t => K.analyze(typeof t === 'string' ? K.parse(t) : t);
+const tree = r => Object.fromEntries(r.nodes.map((n, i) => [r.docs[i].name, n.parent < 0 ? null : r.docs[n.parent].name]));
+const two = (a, b) => run([{ name: 'A', time: '08:00', text: a }, { name: 'B', time: '09:00', text: b }]);
+test('sentences: abbreviations, decimals and ordinals do not end one', () => {
+  assert.deepEqual(I.splitSentences('Dr. Ece Tuna 3.5 metre dedi. Sonra 2. kez baktı! Gitti.'), ['Dr. Ece Tuna 3.5 metre dedi.', 'Sonra 2. kez baktı!', 'Gitti.']);
+});
+test('numbers: words, scales, separators', () => {
+  const v = t => I.tokenize(t, true).filter(k => k.num !== null).map(k => k.num);
+  assert.deepEqual(v('üç metre, 1.250 kişi, 1,5 milyon lira, yirmi beş yıl'), [3, 1250, 1.5e6, 25]);
+  assert.equal(I.number('1,250.5', false), 1250.5);
+});
+test('the Turkish example gives the family tree it was written from', () => {
+  const r = run(E.tr), post = r.docs.findIndex(d => /deniz/.test(d.name)), t = tree(r); // the post fits two parents equally well, and that must be said
+  assert.equal(r.nodes[post].sure, 'maybe'); assert.deepEqual([t['Paylaşım: @denizkizi'], ...r.nodes[post].others.map(o => r.docs[o].name)].sort(), ['Son Dakika Mavi', 'Şok Haber 34']); delete t['Paylaşım: @denizkizi'];
+  assert.deepEqual(t, { 'Körfez Postası': null, 'Sahil Haber': 'Körfez Postası', 'Ada Gazetesi': null, 'Gündem Anlık': 'Sahil Haber', 'Tatil Rotası': 'Körfez Postası', 'Şok Haber 34': 'Gündem Anlık', 'Bölge TV': 'Sahil Haber', 'Son Dakika Mavi': 'Şok Haber 34', 'Haber Meydanı': 'Şok Haber 34' });
+});
+test('a second source is noticed', () => { const r = run(E.tr), i = r.docs.findIndex(d => d.name === 'Son Dakika Mavi'); assert.equal(r.docs[r.nodes[i].second].name, 'Tatil Rotası'); });
+test('3 became 13 at one outlet and travelled on', () => {
+  const r = run(E.tr), m = r.changes[0]; assert.equal(m.type, 'number'); assert.deepEqual([m.was, m.now], [3, 13]); assert.equal(r.docs[m.doc].name, 'Gündem Anlık'); assert.equal(m.carriers.length, 5);
+});
+test('three and 3 are the same number', () => assert.ok(!two('Kıyıda 3 metre uzunluğunda bir canlı görüldü.', 'Kıyıda üç metre uzunluğunda bir canlı görüldü.').changes.length));
+test('kinds of change', () => {
+  const kinds = (a, b) => two(a, b).changes.map(c => c.type);
+  assert.ok(kinds('Belediye denize girişin yasaklanmadığını duyurdu bugün.', 'Belediye denize girişin yasaklandığını duyurdu bugün.').includes('reversed'));
+  assert.ok(kinds('The new bridge may open in March next year.', 'The new bridge will open in March next year.').includes('certain'));
+  assert.ok(kinds('Bazı okullarda dersler bugün erken bitti.', 'Tüm okullarda dersler bugün erken bitti.').includes('broader'));
+  assert.ok(kinds('The council did not close the city park on Monday.', 'The council did close the city park on Monday.').includes('reversed'));
+  assert.deepEqual(kinds('Toplam 4.870 kişi törene katıldı dün akşam.', 'Toplam 5 bin kişi törene katıldı dün akşam.'), ['rounded']);
+});
+test('percentages are checked against their own numbers', () => {
+  const s = two('Satış 40\'tan 50\'ye çıkarak yüzde 50 arttı.', 'Sales rose from 40 to 50, up 25 percent.').sums; assert.equal(s.length, 1); assert.equal(s[0].real, 25);
+});
+test('texts that share only a quotation or a subject are not called copies', () => {
+  assert.deepEqual(run([{ name: 'A', time: '08:00', text: 'The mayor opened the new library this morning. "This building belongs to everyone in our town," she told the crowd.' }, { name: 'B', time: '09:00', text: 'Hundreds queued in the rain to see shelves built over three years. "This building belongs to everyone in our town," the mayor declared.' }]).nodes.map(n => n.parent), [-1, -1]);
+});
+test('a credited source outside the list is reported, one inside is linked', () => {
+  const r = two('Mavi Ajans\'ın haberine göre köprü bugün trafiğe açıldı ve ilk araçlar geçti.', 'Yağmur yarın da sürecek.'); assert.deepEqual(r.ghosts.map(g => g.name), ['Mavi Ajans']);
+});
+test('no clock times: no circles, direction marked unknown', () => {
+  const r = run(E.en.replace(/ \| .*/g, '').replace('According to a report in Harbour Post, a', 'A')); assert.ok(r.nodes.some(n => n.parent < 0)); r.nodes.forEach((n, i) => { let x = i, k = 0; while (r.nodes[x].parent >= 0 && k++ < 50) x = r.nodes[x].parent; assert.ok(k < 50); }); assert.ok(r.nodes.every(n => n.parent < 0 || !n.directed));
+});
+test('odd input does not break it', () => { for (const t of ['', '---', 'x', 'A | 10:00\n!!!\n---\nB\n???']) run(t); assert.equal(K.trace(run(E.tr), 9, 0).at(-1).sentence, 0); });
+test('a change is found even when the sentence skipped a generation', () => {
+  const r = run(E.tr), m = r.changes.find(c => c.type === 'reversed'); assert.equal(r.docs[m.doc].name, 'Şok Haber 34'); assert.deepEqual(m.carriers.map(i => r.docs[i].name), ['Şok Haber 34', 'Son Dakika Mavi', 'Haber Meydanı']);
+});

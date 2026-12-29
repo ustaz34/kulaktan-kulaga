@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Kulaktan Kulağa</title>
+<meta name="claude:search" content="Paste several versions of the same news story and see who copied whom, which numbers and words changed on the way, and how far each change travelled. A yellow page where tin-can telephones joined by strings form a family tree that plays as waves. A telephone game or Chinese whispers map for news, a text family tree. Turkish and English.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#ffcf33,#33203f);--fink:light-dark(#241326,#fff1c9);--bg:light-dark(#fff,#1c1222);--ink:light-dark(#241326,#f5ecf4);--soft:light-dark(#66566a,#b9a8bd);--line:light-dark(#e2d9e4,#443349);--hot:light-dark(#d3202f,#ff6b61);--hotbg:light-dark(#ffe0dc,#5a2230);--can:light-dark(#f7f4f7,#d9cfdc);--string:light-dark(#241326,#ffcf33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Gabarito,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ol,ul{margin:0;padding:0}h1,h2{font-weight:800;line-height:1.06;letter-spacing:-.015em;text-wrap:balance}h2{font-size:clamp(25px,3vw,32px)}
+.band{padding:clamp(26px,4vw,56px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:6px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{background:var(--field);color:var(--fink);padding-bottom:22px}
+.top{display:flex;gap:12px;justify-content:space-between;align-items:center;font-weight:600}.top b{font-weight:800;font-size:21px}
+#lang{min-height:44px;background:none;border:2px solid;border-radius:10px;padding:0 8px;flex:none}#lang option{color:#241326;background:#fff}
+#stage h1{font-size:clamp(32px,5.2vw,58px);max-width:20ch;margin-top:18px}#sub{font-size:19px;margin-top:12px;max-width:62ch}
+#map{overflow-x:auto;margin-top:10px}#map svg{display:block}
+#map text{font:600 15px Gabarito,"Trebuchet MS",sans-serif;fill:var(--fink);paint-order:stroke;stroke:var(--field);stroke-width:5px;stroke-linejoin:round}#map .tm{font-weight:400;font-size:13px}
+.str{fill:none;stroke:var(--string);stroke-width:2}.str.hot{stroke:var(--hot);stroke-width:4.5}.str.maybe{stroke-dasharray:7 6}.str.two{stroke-dasharray:2 6}
+.node{cursor:pointer}.node:focus-visible{outline:none}.can{stroke:var(--fink);stroke-width:2;fill:var(--can)}.node.hot .can{fill:var(--hot)}.rib{stroke:var(--fink);stroke-width:1.5;fill:none;opacity:.45}.mouth{fill:var(--fink)}
+.sel{fill:none;stroke:var(--fink);stroke-width:3;opacity:0}.node.on .sel,.node:focus-visible .sel{opacity:1}.ring{fill:none;stroke:var(--fink);stroke-width:2.5}.ring.hot{stroke:var(--hot);stroke-width:4}
+#play{display:flex;gap:14px;align-items:center;margin-top:12px}#go{min-height:46px;padding:0 20px;border:0;border-radius:12px;background:var(--fink);color:var(--field);font-weight:800;flex:none}
+#t{flex:1;accent-color:var(--fink);height:44px}.key{font-size:15px;margin-top:8px}
+</style>
+<section class="band" id="stage"><div class="in">
+<div class="top"><b>Kulaktan Kulağa</b><select id="lang" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select></div>
+<h1 aria-live="polite"></h1><p id="sub"></p>
+<div id="map"></div>
+<div id="play"><button id="go" data-t="play">Haberi yay</button><input id="t" type="range" min="0" max="1000" value="1000" aria-label="Zaman"></div>
+<p class="key" data-t="key">Her kutu bir kaynak, her ip bir kopya. Kırmızı olanlar seçili değişikliği taşıyor. Kesik ip: başka bir kaynak da olabilir. Noktalı ip: ikinci kaynak.</p>
+</div></section>
+<style>
+#chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;margin-top:18px;list-style:none}
+#chg button{width:100%;height:100%;min-height:84px;text-align:start;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:none;line-height:1.3}#chg button:hover{border-color:var(--soft)}#chg button[aria-pressed=true]{border-color:var(--hot);background:var(--hotbg)}
+#chg span{display:block;color:var(--soft);font-size:15px}#chg button[aria-pressed=true] span{color:inherit}#chg b{font-weight:800;font-size:19px;overflow-wrap:anywhere}#chg s{font-weight:400;opacity:.75}
+#read{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px clamp(28px,5vw,72px);margin-top:clamp(30px,4vw,52px)}
+#src{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px;margin-top:12px;font-weight:600}#from{color:var(--soft);margin:10px 0}
+#body button{display:block;width:100%;text-align:start;border:0;border-radius:10px;background:none;padding:8px 10px;margin:0 -10px;line-height:1.45}#body button:hover{background:light-dark(#f6f0f7,#2b1d32)}#body button[aria-pressed=true]{background:light-dark(#fff3c4,#46304f)}#body .new::after{content:attr(data-new);color:var(--soft);font-size:14px;margin-inline-start:6px}
+mark{background:var(--hotbg);color:inherit;border-radius:4px;padding:0 3px;font-weight:600}del{color:var(--soft)}
+#way{list-style:none;margin-top:14px}#way li{position:relative;padding:0 0 18px 30px}#way li::before{content:"";position:absolute;left:4px;top:6px;width:13px;height:13px;border-radius:50%;border:2.5px solid var(--ink);background:var(--bg);z-index:1}#way li.hot::before{background:var(--hot);border-color:var(--hot)}#way li:not(:last-child)::after{content:"";position:absolute;left:10px;top:12px;bottom:-8px;border-left:2px solid var(--line)}#way b{display:block;font-weight:600}#way small{font-size:15px;color:var(--soft);font-weight:400}
+@media(max-width:760px){#read{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main><section class="band"><div class="in">
+<h2 data-t="what">Yolda ne değişti?</h2><ul id="chg"></ul><p id="none" hidden></p>
+<div id="read"><div><h2 data-t="text">Metin</h2><select id="src" aria-label="Kaynak"></select><p id="from"></p><div id="body"></div></div>
+<div><h2 data-t="way">Bu cümlenin yolculuğu</h2><ol id="way"></ol></div></div>
+</div></section>
+<style>
+#nums{background:var(--field);color:var(--fink)}#nums .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:34px clamp(28px,5vw,72px)}
+#nums p{margin:8px 0 14px}.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:10px;align-items:center;min-height:32px}.bar>span{font-size:15px;line-height:1.15}.bar div{display:flex;align-items:center;gap:8px;font-weight:800}.bar i{display:block;height:20px;background:var(--fink);border-radius:0 5px 5px 0;flex:none;min-width:2px}.bar.hot i{background:var(--hot)}.bar.want i{background:none;border:2px dashed var(--hot)}
+</style>
+<section class="band" id="nums"><div class="in"></div></section>
+<style>
+#edit .in{display:grid;gap:14px}#edit p{max-width:68ch}#add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;max-width:820px}#add label{display:grid;gap:4px;font-weight:600}#add .w{grid-column:1/-1}
+#edit input,#edit textarea{width:100%;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-weight:400}#edit textarea{resize:vertical;min-height:130px}#all{min-height:260px!important}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row button,#add button{min-height:46px;padding:0 18px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:600}#add button{background:var(--ink);color:var(--bg);justify-self:start}
+details summary{cursor:pointer;font-weight:600;min-height:44px;padding:8px 0}#lim{display:grid;gap:8px;color:var(--soft);padding-inline-start:20px}
+</style>
+<section class="band" id="edit"><div class="in"><h2 data-t="yours">Kendi haberini dene</h2>
+<p data-t="how">Aynı olayı anlatan metinleri tek tek ekle. Saat yazarsan kimin kimden aldığı daha kesin çıkar. Her şey tarayıcında kalır.</p>
+<form id="add"><label><span data-t="name">Kaynak adı</span><input id="fn" required maxlength="60"></label><label><span data-t="time">Tarih ve saat</span><input id="ft" placeholder="2026-08-14 09:40"></label><label class="w"><span data-t="story">Metin</span><textarea id="fx" required></textarea></label><button data-t="add">Ekle</button></form>
+<div class="row"><button id="clear" data-t="clear">Hepsini sil, baştan başla</button><button id="ex" data-t="ex">Örneği geri getir</button><button id="undo" data-t="undo" hidden>Geri al</button></div>
+<details><summary data-t="bulk">Bütün metinleri tek kutuda düzenle</summary><textarea id="all" spellcheck="false" aria-label="Bütün metinler"></textarea></details>
+<h2 data-t="lim" style="margin-top:18px">Neyi kanıtlamaz</h2>
+<ul id="lim"><li data-t="l1">İp, “büyük olasılıkla buradan alınmış” demektir. İki yayın aynı ajans metnini kullanmış da olabilir.</li><li data-t="l2">En baştaki kutu, verdiğin metinler içindeki ilk kaynaktır; olayın ilk kaynağı olmayabilir.</li><li data-t="l3">Hangi sürümün doğru olduğunu bilemez. Yalnızca neyin, nerede değiştiğini gösterir; bazen değişiklik bir düzeltmedir.</li><li data-t="l4">Baştan sona yeniden yazılmış metinleri kaçırabilir. Türkçe ve İngilizce için hazırlandı.</li></ul>
+</div></section></main>
+<script src="kulaktan.js"></script><script src="examples.js"></script>
+<script>{
+const $=i=>document.getElementById(i),q=s=>document.querySelector(s),K=kulaktan,NS='http://www.w3.org/2000/svg';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},sv=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+const wu=(m,x)=>m.unit==='%'?(lang==='tr'?'%'+x:x+'%'):x+(m.unit?' '+m.unit:'');
+const T={tr:{kind:{number:'Sayı değişti',rounded:'Sayı yuvarlandı',reversed:'Anlam tersine döndü',certain:'Kesinleşti',softer:'Yumuşatıldı',unsourced:'Kaynağı silindi',broader:'Genelleştirildi',quote:'Alıntı değişti'},
+gone:w=>`“${w}” düştü`,come:w=>`“${w}” eklendi`,reach:(a,n)=>n>1?`${a} başlattı, ${n-1} kaynağa daha geçti`:`Yalnızca ${a}`,
+h:{number:m=>`${wu(m,m.from)} yolda ${wu(m,m.to)} oldu`,rounded:m=>`${wu(m,m.from)}, ${wu(m,m.to)} diye yuvarlandı`,reversed:m=>m.from&&m.to?`“${m.from}” dendi, “${m.to}” oldu`:'Cümlenin anlamı tersine döndü',certain:m=>`“${m.from}” yolda kayboldu`,softer:m=>`Araya “${m.to}” girdi`,unsourced:()=>'Kimin söylediği yolda kayboldu',broader:m=>`“${m.from.toLocaleLowerCase('tr')}”, “${m.to.toLocaleLowerCase('tr')}” oldu`,quote:()=>'Söylenen söz değişti'},
+sub:(a,n,N)=>n>1?`${N} kaynağın ${n} tanesi bunu yazıyor. Değişiklik ${a} metninde başlıyor.`:`Bunu ${N} kaynak içinde yalnızca ${a} yazıyor.`,clean:'Haber yolda değişmemiş',cleant:'Kopyalar arasında anlamı değiştiren bir fark bulamadım.',apart:'Bu metinler birbirinden kopyalanmamış görünüyor',apartt:'Ortak cümle bulamadım. Aynı olayı ayrı ayrı yazmış olabilirler.',few:'En az iki metin ekle',fewt:'Aynı olayı anlatan metinleri aşağıdan ekle.',
+play:'Haberi yay',stop:'Durdur',root:'Listedeki başka bir metinden alınmış görünmüyor.',by:(p,s)=>`Metnin %${s} kadarı ${p} ile ortak.`,may:o=>` Şunlardan da alınmış olabilir: ${o}.`,two:p=>` İkinci kaynağı: ${p}.`,clash:' Kaynak gösterdiği metin daha geç saatli; saatlerden biri sonradan güncellenmiş olabilir.',nodir:' Saat olmadığı için hangisinin önce yazıldığı belli değil.',fresh:'yeni cümle',ghost:(n,b)=>`${b} kaynak olarak ${n} adını veriyor, ama o metin listede yok.`,
+first:'ilk hâli',same:'aynen alındı',chart:'Aynı sayı, kaynak kaynak',chartt:'Çubuklar sıfırdan başlıyor.',sum:(n)=>`${n}: yüzde tutmuyor`,sumt:(s,f)=>`${f(s.a)} sayısından ${f(s.b)} sayısına geçiş %${f(Math.abs(s.real))} ${s.real<0?'azalış':'artış'} demek; metinde %${f(s.said)} yazıyor.`,was:'Önce',now:'Sonra',want:p=>`%${p} olsaydı`,add1:'Ad ve metin gerekli.'},
+en:{play:'Play the spread',stop:'Stop',key:'Each can is a source, each string a copy. Red ones carry the selected change. Dashed string: it could be another source. Dotted string: a second source.',what:'What changed on the way?',text:'The text',way:'The journey of this sentence',yours:'Try your own story',how:'Add texts about the same event one by one. With clock times, who copied whom comes out more surely. Everything stays in your browser.',name:'Source name',time:'Date and time',story:'Text',add:'Add',clear:'Delete all and start over',ex:'Bring back the example',undo:'Undo',bulk:'Edit all texts in one box',lim:'What it does not prove',l1:'A string means “most likely taken from here”. Two outlets may both have used the same agency text.',l2:'The first can is the first source among the texts you gave. It may not be where the story began.',l3:'It cannot know which version is true. It only shows what changed and where; sometimes a change is a correction.',l4:'It can miss texts that were rewritten from start to finish. Made for Turkish and English.',
+kind:{number:'Number changed',rounded:'Number rounded',reversed:'Meaning reversed',certain:'Made certain',softer:'Made less certain',unsourced:'Source dropped',broader:'Generalised',quote:'Quote altered'},gone:w=>`“${w}” was dropped`,come:w=>`“${w}” was added`,reach:(a,n)=>n>1?`Started at ${a}, passed on to ${n-1} more`:`Only at ${a}`,
+h:{number:m=>`${wu(m,m.from)} became ${wu(m,m.to)}`,rounded:m=>`${wu(m,m.from)} was rounded to ${wu(m,m.to)}`,reversed:m=>m.from&&m.to?`“${m.from}” became “${m.to}”`:'The meaning was turned round',certain:m=>`“${m.from}” got lost on the way`,softer:m=>`“${m.to}” slipped in`,unsourced:()=>'Who said it got lost on the way',broader:m=>`“${m.from.toLowerCase()}” became “${m.to.toLowerCase()}”`,quote:()=>'The quoted words changed'},
+sub:(a,n,N)=>n>1?`${n} of ${N} sources print this. The change begins at ${a}.`:`Of ${N} sources, only ${a} prints this.`,clean:'The story did not change on the way',cleant:'No difference between the copies changes the meaning.',apart:'These texts do not look copied from each other',apartt:'No shared sentences found. They may have covered the event separately.',few:'Add at least two texts',fewt:'Add texts about the same event below.',
+root:'Does not look taken from any other text in the list.',by:(p,s)=>`About ${s}% of the text is shared with ${p}.`,may:o=>` It could also come from: ${o}.`,two:p=>` Second source: ${p}.`,clash:' The text it credits has a later time; one of the times may have been updated.',nodir:' Without clock times, which came first is unknown.',fresh:'new sentence',ghost:(n,b)=>`${b} credits ${n}, but that text is not in the list.`,first:'first form',same:'copied as is',chart:'The same number, source by source',chartt:'Bars start at zero.',sum:n=>`${n}: the percentage is off`,sumt:(s,f)=>`Going from ${f(s.a)} to ${f(s.b)} is a ${f(Math.abs(s.real))}% ${s.real<0?'fall':'rise'}; the text says ${f(s.said)}%.`,was:'Before',now:'After',want:p=>`If it were ${p}%`,add1:'A name and a text are needed.'}};
+document.querySelectorAll('[data-t]').forEach(e=>T.tr[e.dataset.t]=e.textContent);
+let lang='tr',raw='',old=null,R=null,cur=0,doc=0,sen=0,parts=null,raf=0,timer;
+const nf=x=>x.toLocaleString(lang==='tr'?'tr-TR':'en-US',{maximumFractionDigits:1}),name=i=>R.docs[i].name,M=()=>R.changes[cur];
+function run(){stop();R=K.analyze(K.parse(raw));cur=0;const t=T[lang],m=M(),n=R.docs.length;$('t').value=1000;
+ for(const s of['map','play'])$(s).hidden=!n;q('main>section').hidden=!n;q('.key').hidden=n<2;
+ if(m){const last=R.order.filter(i=>m.places[i]).at(-1);doc=last;sen=m.places[last][0]}else{doc=R.order.at(-1)??0;sen=0}
+ draw()}
+function head(){const t=T[lang],m=M(),n=R.docs.length,h=q('h1'),links=R.nodes.some(x=>x.parent>=0);
+ h.textContent=n<2?t.few:m?t.h[m.type](m):links?t.clean:t.apart;$('sub').textContent=n<2?t.fewt:m?t.sub(name(m.doc),m.carriers.length,n):links?t.cleant:t.apartt}
+function draw(){const t=T[lang];head();map();
+ $('chg').replaceChildren(...R.changes.slice(0,24).map((m,i)=>{const li=el('li'),b=el('button');b.setAttribute('aria-pressed',i===cur);b.append(el('span','',t.kind[m.type]));const w=el('b');if(m.from&&m.to){w.append(el('s','',m.from),' → '+m.to)}else w.textContent=m.from?t.gone(m.from):m.to?t.come(m.to):t.kind[m.type];b.append(w,el('span','',t.reach(name(m.doc),m.carriers.length)));b.onclick=()=>{cur=i;const last=R.order.filter(k=>m.places[k]).at(-1);doc=last;sen=m.places[last][0];stop();$('t').value=1000;draw()};li.append(b);return li}));
+ $('none').hidden=!!R.changes.length;$('none').textContent=T[lang].cleant;text();charts()}
+function pieces(s,ranges,tag){const f=document.createDocumentFragment(),join=[];for(const[a,b]of ranges){const l=join.at(-1);if(l&&/^[\s'’,]*$/.test(s.slice(l[1],a)))l[1]=b;else join.push([a,b])}let at=0;for(const[a,b]of join){if(a<at)continue;f.append(s.slice(at,a),el(tag,'',s.slice(a,b)));at=b}f.append(s.slice(at));return f}
+function text(){if(!R.docs.length)return;const t=T[lang],d=R.docs[doc],x=R.nodes[doc];
+ $('src').replaceChildren(...R.order.map(i=>{const o=el('option','',name(i)+(R.docs[i].timeText?'  ·  '+R.docs[i].timeText:''));o.value=i;return o}));$('src').value=doc;
+ const g=R.ghosts.filter(g=>g.by.includes(doc)).map(g=>' '+t.ghost(g.name,d.name)).join('');
+ $('from').textContent=(x.parent<0?t.root:t.by(name(x.parent),Math.round(100*x.share))+(x.others.length?t.may(x.others.map(name).join(', ')):'')+(x.second>=0?t.two(name(x.second)):'')+(x.clash?t.clash:'')+(x.directed?'':t.nodir))+g;
+ $('body').replaceChildren(...d.sentences.map(s=>{const b=el('button',!s.origin&&x.parent>=0?'new':'');b.dataset.new=t.fresh;b.setAttribute('aria-pressed',s.i===sen);b.append(pieces(s.text,K.diff(R,doc,s.i).fresh,'mark'));b.onclick=()=>{sen=s.i;text()};return b}));
+ const path=K.trace(R,doc,sen).reverse(),m=M();
+ $('way').replaceChildren(...path.map((p,k)=>{const li=el('li',m?.places[p.doc]?.includes(p.sentence)?'hot':''),b=el('b','',name(p.doc)+' ');const df=K.diff(R,p.doc,p.sentence);b.append(el('small','',k?(df.fresh.length||df.lost.length?'':t.same):t.first));li.append(b);
+  if(!k||df.fresh.length||df.lost.length){const c=el('span');c.append(pieces(p.text,df.fresh,'mark'));li.append(c);if(k&&df.lost.length){const o=path[k-1].text;li.append(' ',el('del','',df.lost.map(([a,b])=>o.slice(a,b)).join(' ')))}}return li}));
+ document.querySelectorAll('.node').forEach(e=>e.classList.toggle('on',+e.dataset.i===doc))}
+function charts(){const t=T[lang],box=q('#nums .in'),out=[],m=M()?.type==='number'?M():R.changes.find(c=>c.type==='number');
+ const bar=(l,v,max,c,s)=>{const r=el('div','bar'+(c?' '+c:'')),d=el('div'),i=el('i');i.style.width=`calc((100% - 5em)*${v/max})`;d.append(i,s);r.append(el('span','',l),d);return r};
+ if(m){const V=K.values(R,m),max=Math.max(...V.map(v=>v.value)),c=el('div');c.append(el('h2','',t.chart),el('p','',t.chartt),...V.map(v=>bar(name(v.doc),v.value,max,m.carriers.includes(v.doc)?'hot':'',(m.unit==='%'?'%':'')+nf(v.value)+(m.unit!=='%'?' '+m.unit:''))));if(V.length>1)out.push(c)}
+ const seen=new Set();for(const s of R.sums){const k=[s.a,s.b,s.said].join();if(seen.has(k)||seen.size>2)continue;seen.add(k);const who=R.sums.filter(x=>[x.a,x.b,x.said].join()===k).map(x=>name(x.doc)).join(', '),w=s.a*(1+Math.sign(s.real||1)*s.said/100),max=Math.max(s.a,s.b,w),c=el('div');c.append(el('h2','',t.sum(who)),el('p','',t.sumt(s,nf)),bar(t.was,s.a,max,'',nf(s.a)),bar(t.now,s.b,max,'',nf(s.b)),bar(t.want(nf(s.said)),w,max,'want',nf(w)));out.push(c)}
+ box.replaceChildren(...out);$('nums').hidden=!out.length}
+function map(){const box=$('map'),n=R.docs.length;if(!n)return;const W0=box.clientWidth,tall=W0<700,m=M(),hot=i=>!!m?.places[i],rank=[];R.order.forEach((i,k)=>rank[i]=k);
+ const kids=R.docs.map(()=>[]);R.nodes.forEach((x,i)=>{if(x.parent>=0)kids[x.parent].push(i)});const lane=[];let L=0;
+ const walk=(i,l)=>{lane[i]=l;kids[i].sort((a,b)=>R.reach[b]-R.reach[a]||rank[a]-rank[b]).forEach((c,k)=>walk(c,k?++L:l))};R.order.filter(i=>R.nodes[i].parent<0).forEach((r,k)=>{if(k)L++;walk(r,L)});
+ const gap=tall?Math.min(46,(W0-210)/Math.max(1,L)):Math.max(64,Math.min(96,250/Math.max(1,L))),W=tall?W0:Math.max(W0,n*118),H=tall?n*78+36:L*gap+172;
+ const P=R.docs.map((_,i)=>tall?[30+lane[i]*gap,52+rank[i]*78]:[62+(W-124)*(n>1?rank[i]/(n-1):.5),70+lane[i]*gap]);
+ const svg=sv('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`}),E=[],N=[],rings=sv('g',{});svg.append(rings);
+ const string=(a,b,c)=>{const[x,y]=P[a],[u,v]=P[b],s=tall?`M${x} ${y}C${x} ${y+44} ${u} ${v-50} ${u} ${v}`:`M${x} ${y}C${x+(u-x)*.4} ${y+(y===v?26:0)} ${u-(u-x)*.45} ${v+(y===v?26:0)} ${u} ${v}`,p=sv('path',{d:s,class:c,pathLength:c.includes('maybe')||c.includes('two')?undefined:1});if(!p.getAttribute('pathLength')||p.getAttribute('pathLength')==='undefined')p.removeAttribute('pathLength');svg.append(p);E.push({p,a:rank[a],b:rank[b],plain:p.hasAttribute('pathLength')})};
+ R.nodes.forEach((x,i)=>{if(x.second>=0)string(x.second,i,'str two')});for(const pass of[0,1])R.nodes.forEach((x,i)=>{if(x.parent<0)return;const h=hot(i)&&hot(x.parent);if(+h===pass)string(x.parent,i,'str'+(h?' hot':'')+(x.others.length?' maybe':''))});
+ for(const i of R.order){const[x,y]=P[i],g=sv('g',{class:'node'+(hot(i)?' hot':'')+(i===doc?' on':''),tabindex:0,role:'button','aria-label':name(i),transform:`translate(${x} ${y})`});g.dataset.i=i;
+  g.append(sv('rect',{class:'sel',x:-25,y:-28,width:50,height:56,rx:13}),sv('path',{class:'can',d:'M-17 -15V15A17 6 0 0 0 17 15V-15Z'}),sv('path',{class:'rib',d:'M-17 -3A17 6 0 0 0 17 -3M-17 5A17 6 0 0 0 17 5'}),sv('ellipse',{class:'can',cx:0,cy:-15,rx:17,ry:6}),sv('ellipse',{class:'mouth',cx:0,cy:-15,rx:12,ry:3.6}));
+  const tm=(R.docs[i].timeText.match(/\d\d?[:.]\d\d\s*$/)||[R.docs[i].timeText])[0],full=name(i),max=tall?19:15,nm=full.length>max?full.slice(0,max-1)+'…':full;
+  if(tall){const lx=30+L*gap+34-x;g.append(sv('text',{x:lx,y:-1},nm),sv('text',{x:lx,y:17,class:'tm'},tm))}else g.append(sv('text',{x:0,y:45,'text-anchor':'middle'},nm),sv('text',{x:0,y:62,'text-anchor':'middle',class:'tm'},tm));
+  g.append(sv('title',{},full));const pick=()=>{doc=i;sen=m?.places[i]?.[0]??0;text()};g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};svg.append(g);N.push({g,k:rank[i],x,y,hot:hot(i)})}
+ box.replaceChildren(svg);parts={E,N,rings,n};at(+$('t').value/1000)}
+function at(f){if(!parts)return;const{E,N,rings,n}=parts,u=f>=1?1e9:f*(n+.6)-.05;rings.replaceChildren();
+ for(const e of E){const p=Math.max(0,Math.min(1,(u-e.a)/(e.b-e.a||1)));if(e.plain){e.p.style.strokeDasharray=p<1?`${p} 1`:'';e.p.style.opacity=p?1:0}else e.p.style.opacity=p<1?p*.6:1}
+ for(const d of N){const a=u-d.k;d.g.style.opacity=a>=0?1:.16;if(a>=0&&a<1.7)for(const o of[0,.35,.7]){const r=a-o;if(r>0&&r<1)rings.append(sv('circle',{cx:d.x,cy:d.y,r:20+r*90,class:'ring'+(d.hot?' hot':''),opacity:(1-r)*.8}))}}}
+function stop(){cancelAnimationFrame(raf);raf=0;$('go').textContent=T[lang].play}
+$('go').onclick=()=>{if(raf)return stop();let s=+$('t').value/1000;if(s>=1)s=0;const t0=performance.now(),D=R.docs.length*750+900;$('go').textContent=T[lang].stop;const step=t=>{const f=Math.min(1,s+(t-t0)/D);$('t').value=f*1000;at(f);if(f<1)raf=requestAnimationFrame(step);else stop()};raf=requestAnimationFrame(step)};
+$('t').oninput=()=>{stop();at(+$('t').value/1000)};$('src').onchange=e=>{doc=+e.target.value;sen=M()?.places[doc]?.[0]??0;text()};
+function words(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[lang][e.dataset.t])}
+function set(v){old=raw;raw=v;$('all').value=v;$('undo').hidden=false;run()}
+$('add').onsubmit=e=>{e.preventDefault();const d=K.parse(raw);d.push({name:$('fn').value.replace(/[|\n]/g,' ').trim(),time:$('ft').value.trim(),text:$('fx').value.replace(/^\s*-{3,}\s*$/gm,'').trim()});set(K.format(d));e.target.reset();$('fn').focus()};
+$('clear').onclick=()=>set('');$('ex').onclick=()=>set(EXAMPLES[lang]);$('undo').onclick=()=>set(old);$('all').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{old=raw;raw=$('all').value;$('undo').hidden=false;run()},500)};
+$('lang').onchange=e=>{const was=raw===EXAMPLES[lang];lang=e.target.value;try{localStorage.kulaktanLang=lang}catch{}words();if(was){raw=EXAMPLES[lang];$('all').value=raw;run()}else{stop();draw()}};
+let w0=0;const ro=new ResizeObserver(()=>{const w=$('map').clientWidth;if(R&&w&&w!==w0){w0=w;map()}});ro.observe($('map'));
+function start(d){try{lang=d?.lang||localStorage.kulaktanLang||'tr'}catch{}if(!T[lang])lang='tr';$('lang').value=lang;raw=d?.raw??EXAMPLES[lang];$('all').value=raw;words();run()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({lang,raw}));hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
