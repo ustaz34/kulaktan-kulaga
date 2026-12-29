@@ -80,6 +80,16 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;padding:8px 0}#ab
 <details><summary data-t="bulk">Bütün metinleri tek kutuda düzenle</summary><textarea id="all" spellcheck="false" aria-label="Bütün metinler"></textarea></details>
 
 </div></section>
+<style>
+#how{background:var(--field);color:var(--fink)}#how p{max-width:68ch;margin-top:10px}#try{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(20px,3vw,40px);margin-top:20px}#try label{font-weight:600;display:grid;gap:6px;align-content:start}#try textarea{width:100%;min-height:190px;border:2px solid var(--fink);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px;resize:vertical;line-height:1.45}
+#got{list-style:none;margin-top:14px;display:grid;gap:8px}#got li{background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 14px}#got b{color:var(--hot)}
+#meas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 32px;margin-top:22px}#meas div b{display:block;font-size:44px;font-weight:800;line-height:1.05}#meas i{display:block;height:8px;border-radius:4px;margin:8px 0;background:linear-gradient(90deg,var(--hot) var(--p),#0003 var(--p))}#meash{margin-top:36px}
+@media(max-width:760px){#try{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="how"><div class="in"><h2 data-t="how1">Nasıl yakalıyor? Sen boz, o bulsun</h2>
+<p data-t="how2">Her cümleyi öteki haberlerdeki en yakın eşiyle yan yana koyar, kelime kelime hizalar ve farkın anlamı değiştirip değiştirmediğine bakar. İkinci metinde bir sayıyı, “yasaklanmadı”yı ya da “yaklaşık”ı değiştirip dene.</p>
+<div id="try"><label><span data-t="t1">İlk metin</span><textarea id="ta" spellcheck="false"></textarea></label><label><span data-t="t2">Kopyası (burayı değiştir)</span><textarea id="tb" spellcheck="false"></textarea></label></div><ul id="got" aria-live="polite"></ul>
+<div id="measured" hidden><h2 id="meash" data-t="mh">Ne kadar iyi yakalıyor?</h2><p id="meast"></p><div id="meas"></div></div></div></section>
 <section class="band" id="about"><div class="in"><h2 data-t="lim" style="margin-top:18px">Neyi kanıtlamaz</h2>
 <ul id="lim"><li data-t="l1">İp, “büyük olasılıkla buradan alınmış” demektir. İki yayın aynı ajans metnini kullanmış da olabilir.</li><li data-t="l2">En baştaki kutu, verdiğin metinler içindeki ilk kaynaktır; olayın ilk kaynağı olmayabilir.</li><li data-t="l3">Hangi sürümün doğru olduğunu bilemez. Yalnızca neyin, nerede değiştiğini gösterir; bazen değişiklik bir düzeltmedir.</li><li data-t="l5">Haberleri bir robot eşleştiriyor; yanıldığı olur. Emin olmak için haberin aslını aç.</li><li data-t="l4">Baştan sona yeniden yazılmış metinleri kaçırabilir. Türkçe ve İngilizce için hazırlandı.</li></ul>
 <p id="code"><a href="https://github.com/ustaz34/kulaktan-kulaga" data-t="code">Açık kaynak kod</a></p></div></section></main>

@@ -237,7 +237,7 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
       // meaning turned round
       let turned = false;
       const pw = p.toks.filter(k => !s.toks.some(q => q.w === k.w)), sw = s.toks.filter(k => !p.toks.some(q => q.w === k.w));
-      if (cover >= 0.55) for (const x of pw) for (const y of sw) if (!turned && d.tr && x.num === null && (negated(x.w, y.w) || negated(y.w, x.w))) { turned = true; const w = y.w; add(c, s, o, 'reversed', 10, show(p, x), show(s, y), t => t.toks.some(k => k.w === w)); }
+      if (cover >= 0.72 || twin) for (const x of pw) for (const y of sw) if (!turned && d.tr && x.num === null && (negated(x.w, y.w) || negated(y.w, x.w))) { turned = true; const w = y.w; add(c, s, o, 'reversed', 10, show(p, x), show(s, y), t => t.toks.some(k => k.w === w)); }
       if (!turned && hasNot(p) !== hasNot(s) && cover >= (d.tr ? 0.85 : 0.7)) { const had = hasNot(s); add(c, s, o, 'reversed', 9, had ? '' : word(p, hasNot), had ? word(s, hasNot) : '', t => hasNot(t) === had); }
       // certainty, source, scope
       if (o.sim < 0.7) return; // too loose to say that a word was dropped on purpose
@@ -253,7 +253,7 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
       if (some && every && cover >= 0.6) { const w = every.w; add(c, s, o, 'broader', 7, show(p, some), show(s, every), t => t.toks.some(k => k.w === w)); }
       // words put in someone's mouth
       const q1 = p.toks.filter(k => k.quote), q2 = s.toks.filter(k => k.quote);
-      const even = x => ((x.text.match(/["“”]/g) || []).length % 2) === 0; if (q1.length > 3 && q2.length > 3 && even(p) && even(s)) { const gone = q1.filter(k => !q2.some(x => x.stem === k.stem) && k.wt === 1), neu = q2.filter(k => !q1.some(x => x.stem === k.stem) && k.wt === 1); if (neu.length && gone.length && neu.length < 5 && gone.length < 5 && !list.some(l => l.doc === c && l.sentence === s.i && l.type !== 'softer')) { const w = neu[0].w; add(c, s, o, 'quote', 6, gone.map(k => show(p, k)).join(' '), neu.map(k => show(s, k)).join(' '), t => t.toks.some(k => k.w === w)); } }
+      const even = x => ((x.text.match(/["“”]/g) || []).length % 2) === 0; if (q1.length > 3 && q2.length > 3 && even(p) && even(s)) { const bare = k => (k.num !== null ? '#' + k.num : k.w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 5)), gone = q1.filter(k => !q2.some(x => bare(x) === bare(k)) && k.wt === 1), neu = q2.filter(k => !q1.some(x => bare(x) === bare(k)) && k.wt === 1); if (neu.length && gone.length && neu.length < 5 && gone.length < 5 && !list.some(l => l.doc === c && l.sentence === s.i && l.type !== 'softer')) { const w = neu[0].w; add(c, s, o, 'quote', 6, gone.map(k => show(p, k)).join(' '), neu.map(k => show(s, k)).join(' '), t => t.toks.some(k => k.w === w)); } }
       // one word swapped in an otherwise identical sentence: "öldürüldü" / "hayatını kaybetti"
       if (o.sim >= 0.8 && !list.some(l => l.doc === c && l.sentence === s.i)) {
         const G = p.toks.filter(k => k.wt === 1 && k.num === null && !s.toks.some(q => q.stem === k.stem)), F = s.toks.filter(k => k.wt === 1 && k.num === null && !p.toks.some(q => q.stem === k.stem));

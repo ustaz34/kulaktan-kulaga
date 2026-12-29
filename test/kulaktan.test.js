@@ -82,3 +82,6 @@ test('negatives in all their Turkish shapes', () => {
 test('a changed number is seen even when the old one stands elsewhere', () => {
   const m = two('Kazada 5 kişi yaralandı ve hastaneye kaldırıldı.\nYaralılardan sonra 5 araç yoldan çekildi.', 'Kazada 12 kişi yaralandı ve hastaneye kaldırıldı.\nYaralılardan sonra 5 araç yoldan çekildi.').changes; assert.equal(m[0]?.type, 'number');
 });
+test('the page demo finds what was changed', () => {
+  const k = two('Sahilde balıkçılar yaklaşık 3 metre uzunluğunda bir canlı gördü.\nBelediye, denize girişin yasaklanmadığını açıkladı.', 'Sahilde balıkçılar 13 metre uzunluğunda bir canlı gördü.\nBelediye, denize girişin yasaklandığını açıkladı.').changes.map(c => c.type).sort(); assert.deepEqual(k, ['certain', 'number', 'reversed']);
+});
