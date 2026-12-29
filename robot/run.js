@@ -64,14 +64,14 @@ const sources = (list, g) => new Set(g.ids.map(i => list[i].name)).size;
   for (const g of group(list, V, SAME)) {
     if (sources(list, g) < MIN_SOURCES) continue; const seen = new Set(), docs = []; for (const i of g.ids.sort((a, b) => list[a].time - list[b].time)) if (!seen.has(list[i].name) && docs.length < 16) { seen.add(list[i].name); docs.push(list[i]); }
     const r = K.analyze(docs.map(a => ({ name: a.name, time: stamp(a.time), url: a.url, text: a.text }))), d = K.digest(r), centre = g.ids.map(i => [i, g.ids.reduce((s, j) => s + like(V[i], V[j]), 0)]).sort((a, b) => b[1] - a[1])[0][0];
-    const links = r.nodes.filter(n => n.parent >= 0).length, strong = d.changes.filter(c => c.type !== 'rounded' && c.type !== 'softer');
+    const links = r.nodes.filter(n => n.parent >= 0).length, strong = d.changes.filter(c => c.type !== 'word');
     stories.push({ id: 'h' + hash(docs[0].url), title: list[centre].title, last: Math.max(...docs.map(a => a.time)), links, score: (strong[0]?.rank || 0) + docs.length * 0.8 + links * 0.7 - (now - g.last) / HOUR * 0.5, ...d });
   }
   stories.sort((a, b) => b.score - a.score); const top = stories.slice(0, MAX_STORIES);
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.mkdirSync(path.dirname(STATE), { recursive: true });
   fs.writeFileSync(OUT, '[\n' + top.map(s => JSON.stringify(s)).join(',\n') + '\n]\n'); fs.writeFileSync(path.join(path.dirname(OUT), 'about.json'), JSON.stringify([{ made: now, feeds: health.filter(h => h[1]).length, headlines: Object.keys(state).length, read: list.length, stories: top.length }])); fs.writeFileSync(STATE, JSON.stringify(state));
   log(`\n${stories.length} stories, ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB\n`);
-  for (const s of top.slice(0, 40)) { log(`# ${s.docs.length} src, ${s.links} links | ${s.title}${s.common ? ' [' + s.common.name + ']' : ''}`); for (const c of s.changes.slice(0, 5)) { const id = Object.values(c.places)[0][0], b = s.store[id], a = s.store[b.from]; log(`   ${c.type} ${c.rank}: "${c.from}" -> "${c.to}" @${s.docs[c.doc].name} (${c.carriers.length})\n      A ${a?.text.slice(0, 150)}\n      B ${b.text.slice(0, 150)}`); } for (const x of s.sums) log('   SUM', s.docs[x.doc].name, x.a, x.b, x.said, x.real.toFixed(1)); }
+  for (const s of top) { log(`# ${s.docs.length} src, ${s.links} links | ${s.title}${s.common ? ' [' + s.common.name + ']' : ''}`); for (const c of s.changes.filter((c, i) => c.type !== 'word' || i < 2)) { const id = Object.values(c.places)[0][0], b = s.store[id], a = s.store[b.from]; log(`   ${c.type} ${c.rank}: "${c.from}" -> "${c.to}" @${s.docs[c.doc].name} (${c.carriers.length})\n      A ${a?.text}\n      B ${b.text}`); } for (const x of s.sums) log('   SUM', s.docs[x.doc].name, x.a, x.b, x.said, x.real.toFixed(1)); }
   if (!top.length && !health.some(h => h[1])) process.exit(1);
 })().catch(e => { console.error(e); process.exit(1); });
 function hash(s) { let h = 5381; for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); }

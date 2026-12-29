@@ -54,8 +54,8 @@ test('two reports from one template about different events are not a changed cop
   assert.equal(r.changes.length, 0); assert.equal(r.nodes[1].parent, -1);
 });
 test('texts that all lean on one institution say so', () => {
-  const r = run([['A', 'SAKOM verilerine göre barajlarda doluluk yüzde 61 oldu.'], ['B', 'Kentteki barajların durumu açıklandı.\nSAKOM, doluluk oranının yüzde 61 olduğunu bildirdi.'], ['C', 'Yağışlar barajlara yaradı; SAKOM kayıtlarına göre oran yükseldi.']].map(([name, text], i) => ({ name, text, time: `1${i}:00` })));
-  assert.equal(r.common.name, 'SAKOM'); assert.equal(r.common.docs.length, 3); assert.equal(run(E.tr).common, null);
+  const r = run([['A', 'AFAD verilerine göre barajlarda doluluk yüzde 61 oldu.'], ['B', 'Kentteki barajların durumu açıklandı.\nAFAD, doluluk oranının yüzde 61 olduğunu bildirdi.'], ['C', 'Yağışlar barajlara yaradı; AFAD kayıtlarına göre oran yükseldi.']].map(([name, text], i) => ({ name, text, time: `1${i}:00` })));
+  assert.equal(r.common.name, 'AFAD'); assert.equal(r.common.docs.length, 3); assert.equal(run(E.tr).common, null);
 });
 test('false alarms seen in real news', () => {
   const kinds = (a, b) => two(a, b).changes.map(c => c.type);
@@ -63,6 +63,10 @@ test('false alarms seen in real news', () => {
   assert.deepEqual(kinds('Polis olayla ilgili iki şüpheliyi dün akşam yakaladı.', 'Polis olayla ilgili iki kişiyi dün akşam yakaladı.').filter(k => k === 'certain'), []);
   assert.ok(!kinds('Oran geçen yıl yüzde 40 olarak hesaplandı burada.\nBu yıl oran yüzde 50 olarak hesaplandı burada.', 'Bu yıl oran yüzde 50 olarak hesaplandı burada.').includes('number'));
   assert.deepEqual(I.splitSentences('Araç kaldırıldı.Ekipler geldi. SÜRÜCÜ GÖZALTINA ALINDI Polis inceleme başlattı.'), ['Araç kaldırıldı.', 'Ekipler geldi.', 'SÜRÜCÜ GÖZALTINA ALINDI', 'Polis inceleme başlattı.']);
+});
+test('one syllable, from a real story', () => {
+  const m = two('Dernek, uygun kadro bulunmasının bu hakkı ortadan kaldırmayacağını savundu.', 'Dernek, uygun kadro bulunmamasının bu hakkı ortadan kaldırmayacağını savundu.').changes; assert.equal(m[0].type, 'reversed');
+  assert.ok(!two('Ekipler kent genelinde belirlenen 40 noktada denetim yapacak.', 'Ekipler kent genelinde belirlenen 40 yerde denetim yapacak.').changes.some(c => c.type === 'reversed'));
 });
 test('the public digest carries clipped sentences only', () => {
   const d = K.digest(run(E.tr)); assert.ok(d.changes.length > 3); assert.ok(d.store.every(s => s.text.length <= 230)); assert.ok(!JSON.stringify(d).includes('Kahveci Nuri')); const m = d.changes[0], s = d.store[m.places[m.doc][0]]; assert.deepEqual(s.fresh.map(([a, b]) => s.text.slice(a, b)), ['13']);

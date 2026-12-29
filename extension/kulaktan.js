@@ -14,7 +14,8 @@
 
   // ---------- language ----------
   const STOP = set('ve ile bir bu şu o da de ki mi için gibi daha çok en ise ya veya ama ancak olan olarak the a an and or of to in on at is are was were it its that this with for by from as be been has have had');
-  const HEDGE = /(iddia|öne sür|ileri sür|olabil|muhteme|sanıl|tahmin|belki|yaklaşık|civarın|bekleniyor|düşünül|değerlendiril|varsay|öngör|[ae]bil(ir|eceğ|diğ)|şüphesi|söylenti|doğrulanma|alleg|report(ed)?ly|\bmay\b|\bmight\b|\bcould\b|possibl|probabl|perhaps|approximately|\babout\b|roughly|\bseems?\b|believed|unconfirmed|suspected|estimat)/i;
+  const HEDGE = /(iddia|öne sür|ileri sür|olabil|muhteme|sanıl|tahmin|belki|yaklaşık|civarın|bekleniyor|düşünül|varsay|şüphesi|söylenti|doğrulanma|alleg|report(ed)?ly|\bmay\b|\bmight\b|\bcould\b|possibl|probabl|perhaps|approximately|\babout\b|roughly|\bseems?\b|believed|unconfirmed|suspected|estimat)/i;
+  const SOFT = /(değerlendiril|öngör|[ae]bil(ir|ec|diğ)|görün(üyor|mekte)|düşün|beklen)/i; // enough to keep a sentence uncertain, not enough to call its loss a change
   const SAID = /(göre\b|\bdedi\b|dediler|konuştu|açıkla|söyle(di|yen)|belirt|ifade|aktar|anlat|bildir|duyur|kaydet|kaydedil|öğrenil|paylaş|vurgula|savun|according to|\bsaid\b|\bsays\b|\btold\b|stated|announc|reported by)/i;
   const SOME = set('bazı kimi birkaç kısmen some several few partly'), ALL = set('tüm bütün hepsi her herkes tamamı tamamen all every everyone entire whole entirely');
   const WORDNUM = { iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30, kırk: 40, elli: 50, altmış: 60, yetmiş: 70, seksen: 80, doksan: 90, yüz: 100, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
@@ -27,6 +28,7 @@
     const out = [];
     text = String(text).replace(/\r/g, '')
       .replace(/((?:[\p{Lu}\d][\p{Lu}\d'’.,:;%-]*\s+){3,})(?=[\p{Lu}]['’]?[\p{Ll}])/gu, (m, h) => (/[\p{Lu}]{3}/u.test(h) ? '\n' + h + '\n' : m)) // a heading that ran into the text
+      .replace(/(\p{Lu}{3})(?=\p{Lu}\p{Ll}{2})/gu, '$1\n')
       .replace(/([\p{Ll}\d]["”’)]?[.!?]["”’)]?)(?=[\p{Lu}][\p{L}])/gu, '$1 '); // "bitti.Sonra"
     for (const line of text.split(/\n+/)) {
       let start = 0; const re = /[.!?…]+["”’»)]*\s+(?=["“‘«(]?[\p{Lu}\d])/gu; let m;
@@ -169,7 +171,7 @@
     const by = new Map(), hit = (n, i) => { if (!by.has(n)) by.set(n, new Set()); by.get(n).add(i); }; if (docs.length < 3) return null;
     docs.forEach((d, i) => {
       for (const m of d.text.matchAll(/(?<![\p{L}])(AA|DHA|İHA|ANKA|AFP|Reuters)(?:['’]\p{L}+)?(?= muhabir| ekib|\)| yer alan| haber|\s*$|\s*-)/gmu)) hit(m[1], i); // news agencies
-      for (const s of d.sentences) if (!shout(s.text)) for (const m of s.text.matchAll(/(?<![\p{L}])([\p{Lu}]{3,7})(?:['’]\p{L}+)?\)?[^.]{0,50}? (?:veri|kayı|göre|açıkla|duyur|bildir|data|figures)/gu)) if (!/^(URL|SON|YENİ|VAR|BİR|KOM)$/.test(m[1])) hit(m[1], i);
+for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SPK|EPDK|ÖSYM|YÖK|YSK|RTÜK|BTK|KAP|DSÖ|WHO|NASA|EMSC|USGS|IMF|OECD|UEFA|FIFA|TFF|UNICEF)(?![\p{L}])/gu)) hit(m[1], i); // institutions that publish the facts others retell
     });
     const top = [...by].sort((a, b) => b[1].size - a[1].size)[0]; return top && top[1].size >= Math.max(3, docs.length * 0.5) ? { name: top[0], docs: [...top[1]] } : null;
   }
@@ -203,7 +205,7 @@
   function negated(a, b) { // yasaklandı / yasaklanmadı: same word but for the negative syllable
     if (a.length + 2 !== b.length) return false; for (let i = 2; i < b.length - 1; i++) if (/^m[ae]$/.test(b.slice(i, i + 2)) && b.slice(0, i) + b.slice(i + 2) === a) return true; return false;
   }
-  const hasNot = s => s.toks.some(k => /^(değil|not|never|no|didn|isn|wasn|won|cannot)/.test(k.w) && !/^(note|noth|nota|noti|nove|nort)/.test(k.w));
+  const hasNot = s => s.toks.some(k => /^(değildir?|not|never|didn|isn|wasn|won|cannot|aren|weren|doesn)$/.test(k.w));
   const show = (s, k) => s.text.slice(k.at, k.to);
 
   function findChanges(docs, nodes) {
@@ -211,10 +213,12 @@
     const add = (c, s, o, type, sev, from, to, test) => list.push({ doc: c, sentence: s.i, parentDoc: o.doc, parentSentence: o.i, type, sev, from, to, test });
     docs.forEach((d, c) => d.sentences.forEach(s => {
       const o = s.origin; if (!o || shout(s.text)) return; const p = docs[o.doc].sentences[o.i], pr = pairs(p, s, o.T);
+      if (o.loose && nodes[c].parent < 0) return; // alike by chance or by translation, not by copying
+      const cover = o.T[0][0] / Math.max(p.full, s.full); // how much of the longer sentence the two share
       // numbers
       const A = nums(p), B = nums(s), a = A.filter(x => !B.some(y => y.num === x.num)), b = B.filter(y => !A.some(x => x.num === y.num));
       for (const x of a) {
-        const hit = pr.find(([i, j]) => p.toks[i] === x && b.includes(s.toks[j])), y = hit ? s.toks[hit[1]] : b.find(k => k.unit === x.unit) || (a.length === 1 && b.length === 1 ? b[0] : null); if (!y || x.unit !== y.unit || (o.sim < 0.7 && !hit)) continue; b.splice(b.indexOf(y), 1);
+        const hit = pr.find(([i, j]) => p.toks[i] === x && b.includes(s.toks[j])), y = hit ? s.toks[hit[1]] : b.find(k => k.unit === x.unit) || (a.length === 1 && b.length === 1 ? b[0] : null); if (!y || x.unit !== y.unit || cover < 0.6 || !hit) continue; b.splice(b.indexOf(y), 1);
         // If either value also stands elsewhere in the other text, the two sentences are about different things.
         if (docs[o.doc].sentences.some(q => q.toks.some(k => k.num === y.num)) || d.sentences.some(q => q.toks.some(k => k.num === x.num))) continue;
         const ratio = Math.max(x.num, y.num) / Math.max(1e-9, Math.min(x.num, y.num)), round = ratio < 1.06, v = y.num;
@@ -224,18 +228,18 @@
       // meaning turned round
       let turned = false;
       const pw = p.toks.filter(k => !s.toks.some(q => q.w === k.w)), sw = s.toks.filter(k => !p.toks.some(q => q.w === k.w));
-      for (const x of pw) for (const y of sw) if (!turned && d.tr && x.num === null && (negated(x.w, y.w) || negated(y.w, x.w))) { turned = true; const w = y.w; add(c, s, o, 'reversed', 10, show(p, x), show(s, y), t => t.toks.some(k => k.w === w)); }
-      if (!turned && hasNot(p) !== hasNot(s) && o.sim > 0.7) { const had = hasNot(s); add(c, s, o, 'reversed', 9, had ? '' : word(p, hasNot), had ? word(s, hasNot) : '', t => hasNot(t) === had); }
+      if (cover >= 0.55) for (const x of pw) for (const y of sw) if (!turned && d.tr && x.num === null && (negated(x.w, y.w) || negated(y.w, x.w))) { turned = true; const w = y.w; add(c, s, o, 'reversed', 10, show(p, x), show(s, y), t => t.toks.some(k => k.w === w)); }
+      if (!turned && hasNot(p) !== hasNot(s) && cover >= (d.tr ? 0.85 : 0.7)) { const had = hasNot(s); add(c, s, o, 'reversed', 9, had ? '' : word(p, hasNot), had ? word(s, hasNot) : '', t => hasNot(t) === had); }
       // certainty, source, scope
       if (o.sim < 0.7) return; // too loose to say that a word was dropped on purpose
       const h1 = HEDGE.exec(low(p.text, d.tr)), h2 = HEDGE.exec(low(s.text, d.tr));
       const near = [s.i - 1, s.i + 1].some(i => d.sentences[i] && HEDGE.test(low(d.sentences[i].text, d.tr)));
-      if (h1 && !h2 && !near) add(c, s, o, 'certain', 7, whole(p, h1.index), '', t => !HEDGE.test(low(t.text, d.tr)));
+      if (h1 && !h2 && !near && cover >= 0.6 && !SOFT.test(low(s.text, d.tr))) add(c, s, o, 'certain', 7, whole(p, h1.index), '', t => !HEDGE.test(low(t.text, d.tr)));
       if (!h1 && h2) add(c, s, o, 'softer', 2, '', whole(s, h2.index), t => HEDGE.test(low(t.text, d.tr)));
       const a1 = SAID.exec(low(p.text, d.tr)), a2 = SAID.exec(low(s.text, d.tr));
       if (a1 && !a2 && !(h1 && !h2 && whole(p, h1.index) === whole(p, a1.index))) add(c, s, o, 'unsourced', 5, whole(p, a1.index), '', t => !SAID.test(low(t.text, d.tr)));
       const some = p.toks.find(k => SOME.has(k.w)), every = s.toks.find(k => ALL.has(k.w));
-      if (some && every && !p.toks.some(k => ALL.has(k.w))) { const w = every.w; add(c, s, o, 'broader', 7, show(p, some), show(s, every), t => t.toks.some(k => k.w === w)); }
+      if (some && every && cover >= 0.6 && !p.toks.some(k => ALL.has(k.w))) { const w = every.w; add(c, s, o, 'broader', 7, show(p, some), show(s, every), t => t.toks.some(k => k.w === w)); }
       // words put in someone's mouth
       const q1 = p.toks.filter(k => k.quote), q2 = s.toks.filter(k => k.quote);
       const even = x => ((x.text.match(/["“”]/g) || []).length % 2) === 0; if (q1.length > 3 && q2.length > 3 && even(p) && even(s)) { const gone = q1.filter(k => !q2.some(x => x.stem === k.stem) && k.wt === 1), neu = q2.filter(k => !q1.some(x => x.stem === k.stem) && k.wt === 1); if (neu.length && gone.length && neu.length < 5 && gone.length < 5 && !list.some(l => l.doc === c && l.sentence === s.i && l.type !== 'softer')) { const w = neu[0].w; add(c, s, o, 'quote', 6, gone.map(k => show(p, k)).join(' '), neu.map(k => show(s, k)).join(' '), t => t.toks.some(k => k.w === w)); } }
@@ -243,7 +247,7 @@
       if (o.sim >= 0.8 && !list.some(l => l.doc === c && l.sentence === s.i)) {
         const G = p.toks.filter(k => k.wt === 1 && k.num === null && !s.toks.some(q => q.stem === k.stem)), F = s.toks.filter(k => k.wt === 1 && k.num === null && !p.toks.some(q => q.stem === k.stem));
         const run = (S, L) => { const a = L[0], b = L.at(-1), i = S.toks.indexOf(a), j = S.toks.indexOf(b); return j - i < 4 ? S.text.slice(a.at, b.to) : ''; };
-        if (G.length && F.length && G.length < 4 && F.length < 4) { const from = run(p, G), to = run(s, F), w = F[0].w; if (from && to) add(c, s, o, 'word', 3, from, to, t => t.toks.some(k => k.w === w)); }
+        if (G.length && F.length && G.length < 4 && F.length < 4) { const from = run(p, G), to = run(s, F), w = F[0].w; const flat = x => low(x, true).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); if (from && to && !SAID.test(from + ' ' + to) && !shout(from) && !shout(to) && flat(from).slice(0, 4) !== flat(to).slice(0, 4)) add(c, s, o, 'word', 1.5, from, to, t => t.toks.some(k => k.w === w)); }
       }
     }));
     // how far each change travelled: follow the sentence, not just the tree
