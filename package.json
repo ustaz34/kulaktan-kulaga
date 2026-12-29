@@ -1,11 +1,31 @@
 {
   "name": "kulaktan-kulaga",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Paste several versions of the same story and see who copied whom, what changed on the way, and how far each change travelled.",
   "main": "kulaktan.js",
-  "scripts": { "test": "node --test test/*.test.js", "bench": "node bench/bench.js" },
-  "repository": { "type": "git", "url": "git+https://github.com/ustaz34/kulaktan-kulaga.git" },
-  "keywords": ["news", "provenance", "text-reuse", "misinformation", "turkish", "phylogeny"],
-  "engines": { "node": ">=18" },
-  "license": "MIT"
+  "scripts": {
+    "build": "node build.js",
+    "test": "node build.js --check && node --test test/*.test.js",
+    "test:browser": "node test/browser.mjs",
+    "bench": "node bench/bench.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ustaz34/kulaktan-kulaga.git"
+  },
+  "keywords": [
+    "news",
+    "provenance",
+    "text-reuse",
+    "misinformation",
+    "turkish",
+    "phylogeny"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
 }

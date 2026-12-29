@@ -8,7 +8,19 @@
 
 (Haber ve yayınlar uydurmadır.)
 
-`index.html` dosyasını aç, kurulum yok. Metinler tarayıcından çıkmaz, yapay zekâ servisi kullanılmaz.
+## İki kullanım yolu
+
+**Eklenti haberleri kendisi bulur.** Bir olay yaz ya da bir haber sayfasında düğmeye bas. Haberleri arar, aynı olayı anlatan en çok 14 haberi açıp okur ve haritayı çizer.
+
+1. [Kodu indir](https://github.com/ustaz34/kulaktan-kulaga/archive/refs/heads/main.zip) ve zip'i aç.
+2. `chrome://extensions` adresinde **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle**'ye basıp `extension` klasörünü seç.
+3. Eklentinin düğmesine bas. İlk aramada sitelere erişim izni ister; izin olmadan haber açılamaz.
+
+![Eklenti: haritanın üstünde arama kutusu](docs/extension.png)
+
+**Sayfa, yapıştırdığın metinlerle çalışır.** `index.html` dosyasını aç, kurulum yok. Sıradan bir sayfanın başka siteleri okumasına izin verilmediği için kendisi arama yapamaz.
+
+Yapay zekâ servisi ya da bize ait bir sunucu yok. Eklenti, arama sözcüklerini Bing Haberler'e (RSS) gönderir ve çıkan haberleri çerezlerin olmadan açar; hiçbir şey saklamaz.
 
 ## Ne gösterir?
 
@@ -27,7 +39,7 @@
 
 ## Ne kadar iyi?
 
-Yapay metinlerle yapılan ölçümde, kopya başına 2 değişiklik olduğunda doğru kaynağı %96 buldu; şüpheli diye işaretlemediği bağların hepsi doğruydu. **Gerçek haberlerde henüz ölçülmedi.** Ayrıntılar [İngilizce README](README.md) içinde.
+Yapay metinlerle yapılan ölçümde, kopya başına 2 değişiklik olduğunda doğru kaynağı %96 buldu; şüpheli diye işaretlemediği bağların hepsi doğruydu. Gerçek haberde yalnızca küçük bir deneme yapıldı: bir depremi anlatan beş Türkçe haberin (Aralık 2026) metni, saati ve kaynağı doğru okundu, sahte değişiklik çıkmadı, hepsinin aynı kurumu kaynak gösterdiği bulundu. Ayrıntılar [İngilizce README](README.md) içinde.
 
 ## Neyi kanıtlamaz?
 

@@ -10,7 +10,19 @@
 
 (The story and the outlets are invented.)
 
-Open `index.html`; there is nothing to install. The page is in Turkish and English, and your texts never leave the browser. No AI service is involved.
+## Two ways to use it
+
+**The extension finds the articles for you.** Type an event, or press the button on a news article. It searches the news, opens up to 14 reports of the same event and draws the map.
+
+1. [Download the code](https://github.com/ustaz34/kulaktan-kulaga/archive/refs/heads/main.zip) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension` folder.
+3. Press its button. The first search asks for permission to read other sites; without it no article can be opened.
+
+![The extension: a search box above the map](docs/extension.png)
+
+**The page works on texts you paste.** Open `index.html`; nothing to install. An ordinary page is not allowed to read other sites, which is why it cannot search.
+
+Both are in Turkish and English. No AI service and no server of ours is involved. The extension sends your search words to Bing News (its RSS feed) and opens the articles it lists, without your cookies; it stores nothing.
 
 ## What it shows
 
@@ -28,6 +40,8 @@ Open `index.html`; there is nothing to install. The page is in Turkish and Engli
 
 **One syllable can turn a sentence round.** In Turkish *yasaklandı* is "was banned" and *yasaklanmadı* is "was not banned". A comparison that treats them as the same word misses the largest change in the story.
 
+**Everyone quoting one agency is not everyone copying each other.** Five earthquake reports read alike because all five retell the same official record. Loose likeness is drawn as doubtful or not at all, and a shared institution is named.
+
 **A sentence can skip a generation,** or come from a second source, so each one is traced on its own and not only along the tree.
 
 **Without clock times, direction is mostly unknowable.** Two texts look the same from both sides. The page then says that it does not know which came first, unless one credits the other.
@@ -43,10 +57,12 @@ Open `index.html`; there is nothing to install. The page is in Turkish and Engli
 | 2 | 96% | 100% | 8% |
 | 4 | 99% | 100% | 2% |
 
-Unrelated texts made from the same small vocabulary were wrongly linked in 43 of 1,400 cases. These texts contain the kinds of change the program looks for. Real news is messier, and it has **not** been measured on real articles yet.
+Unrelated texts made from the same small vocabulary were never linked (0 of 1,400). These texts contain the kinds of change the program looks for. Real news is messier. The reading and comparing were tried by hand on five Turkish reports of one earthquake (December 2026): text, time and source came out right on all five, no false change was reported, and it noticed that all five cite the same agency. That is a check, not a measurement.
 
 ## Limits
 
+- The extension misses sites that block it, need a login or build the text with scripts. It says how many it could not use.
+- The search depends on Bing's news feed, which may change or stop.
 - A string means "most likely from here". Two outlets may both have used one agency text that is not in your list.
 - The first can is the first among the texts you gave, not necessarily where the story began.
 - It does not know which version is true. A change can be a correction.
@@ -66,4 +82,4 @@ r.nodes[1];   // { parent: 0, sure: 'likely' | 'maybe', others, second, share, d
 r.changes;    // [{ type: 'number', from: '3', to: '13', doc: 1, carriers: [1] }]
 ```
 
-`npm test` runs the tests. MIT licence.
+`npm test` runs the tests; `npm run test:browser` loads the extension into Chrome with pretend news sites. After changing the page or the engine, run `npm run build`. MIT licence.

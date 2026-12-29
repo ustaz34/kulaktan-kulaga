@@ -45,3 +45,14 @@ test('odd input does not break it', () => { for (const t of ['', '---', 'x', 'A 
 test('a change is found even when the sentence skipped a generation', () => {
   const r = run(E.tr), m = r.changes.find(c => c.type === 'reversed'); assert.equal(r.docs[m.doc].name, 'Şok Haber 34'); assert.deepEqual(m.carriers.map(i => r.docs[i].name), ['Şok Haber 34', 'Son Dakika Mavi', 'Haber Meydanı']);
 });
+test('clock times are not decimals', () => {
+  assert.deepEqual(I.tokenize("Saat 14.26'da 4,8 büyüklüğünde", true).filter(k => k.num !== null).map(k => [k.num, k.clock]), [[866, true], [4.8, false]]);
+});
+test('two reports from one template about different events are not a changed copy', () => {
+  const r = two('Saat 09.10\'da Kuzey Koyu\'na 147,5 kilometre uzaklıkta 4,1 büyüklüğünde deprem kaydedildi.', 'Saat 16.40\'ta Kuzey Koyu\'na 121,3 kilometre uzaklıkta 3,6 büyüklüğünde deprem kaydedildi.');
+  assert.equal(r.changes.length, 0); assert.equal(r.nodes[1].parent, -1);
+});
+test('texts that all lean on one institution say so', () => {
+  const r = run([['A', 'SAKOM verilerine göre barajlarda doluluk yüzde 61 oldu.'], ['B', 'Kentteki barajların durumu açıklandı.\nSAKOM, doluluk oranının yüzde 61 olduğunu bildirdi.'], ['C', 'Yağışlar barajlara yaradı; SAKOM kayıtlarına göre oran yükseldi.']].map(([name, text], i) => ({ name, text, time: `1${i}:00` })));
+  assert.equal(r.common.name, 'SAKOM'); assert.equal(r.common.docs.length, 3); assert.equal(run(E.tr).common, null);
+});

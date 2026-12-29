@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const COPIED = 0.55;     // sentence similarity above which one is taken to descend from the other
-  const MIN_SHARE = 0.12;  // share of a text that must be copied before we draw a line
+  const MIN_SHARE = 0.25;  // share of a text that must be copied before we draw a line
   const MIN_WORDS = 5;     // ... and the least amount of copied text, in words
   const set = s => new Set(s.split(' '));
 
@@ -44,12 +44,13 @@
     return Number(dec ? s.split(dec === ',' ? '.' : ',').join('').replace(dec, '.') : s.replace(/[.,]/g, ''));
   }
   function tokenize(s, tr) {
-    const toks = []; const re = /\d+(?:[.,]\d+)*|[\p{L}]+/gu, t = low(s, tr); let m, inQuote = 0, last = 0;
+    const toks = []; const re = /\d+(?:[.,:]\d+)*|[\p{L}]+/gu, t = low(s, tr); let m, inQuote = 0, last = 0;
     while ((m = re.exec(t))) {
       for (const ch of s.slice(last, m.index)) { if (ch === '“' || ch === '«') inQuote = 1; else if (ch === '”' || ch === '»') inQuote = 0; else if (ch === '"') inQuote = 1 - inQuote; }
       if (last && t[m.index - 1] === "'" && toks.length) { toks[toks.length - 1].suffix = m[0]; toks[toks.length - 1].to = m.index + m[0].length; last = re.lastIndex; continue; } // Karaburun'da -> karaburun
-      const digits = /^\d/.test(m[0]), num = digits ? number(m[0], tr) : WORDNUM[m[0]] ?? null;
-      toks.push({ w: m[0], stem: m[0].slice(0, 5), num, digits, at: m.index, to: re.lastIndex, quote: !!inQuote, wt: STOP.has(m[0]) ? 0.35 : 1 });
+      const digits = /^\d/.test(m[0]), hm = /^([01]?\d|2[0-3])[.:]([0-5]\d)(?:[.:][0-5]\d)?$/.exec(m[0]), clock = !!hm && (m[0].includes(':') || /^(saat|saati|at)$/.test(toks.at(-1)?.w || '')); // saat 14.26 is a time, not 14 and a quarter
+      const num = clock ? +hm[1] * 60 + +hm[2] : digits ? number(m[0].replace(/:.*/, ''), tr) : WORDNUM[m[0]] ?? null;
+      toks.push({ w: m[0], stem: m[0].slice(0, 5), num, digits, clock, at: m.index, to: re.lastIndex, quote: !!inQuote, wt: STOP.has(m[0]) ? 0.35 : 1 });
       last = re.lastIndex;
     }
     // "According to X, ..." says where a text got it; adding or dropping it is not a change to the story.
@@ -59,14 +60,14 @@
       if (SCALE[b.w]) { a.num *= SCALE[b.w]; a.to = b.to; a.suffix = b.suffix; toks.splice(i + 1, 1); }
       else if (!a.digits && b.num !== null && !b.digits && a.num >= 20 && a.num < 100 && b.num < 10) { a.num += b.num; a.to = b.to; a.suffix = b.suffix; toks.splice(i + 1, 1); }
     }
-    toks.forEach((k, i) => { if (k.num !== null) { k.percent = /^(yüzde|percent)$/.test(toks[i - 1]?.w || '') || toks[i + 1]?.w === 'percent' || t[k.at - 1] === '%' || t[k.to] === '%'; k.unit = k.percent ? '%' : (toks[i + 1]?.stem || ''); } });
+    toks.forEach((k, i) => { if (k.num !== null) { k.percent = /^(yüzde|percent)$/.test(toks[i - 1]?.w || '') || toks[i + 1]?.w === 'percent' || t[k.at - 1] === '%' || t[k.to] === '%'; k.unit = k.percent ? '%' : k.clock ? 'clock' : (toks[i + 1]?.stem || ''); } });
     return toks;
   }
 
   function readDoc(d, i) {
     const tr = isTr(d.text), time = parseTime(d.time);
     const sentences = splitSentences(d.text).map((text, j) => { const toks = tokenize(text, tr); return { doc: i, i: j, text, toks, weight: toks.reduce((s, k) => s + k.wt * (k.quote ? 0.35 : 1), 0), full: toks.reduce((s, k) => s + k.wt, 0) }; });
-    return { i, name: d.name || `#${i + 1}`, time, timeText: d.time || '', text: d.text, tr, sentences, weight: sentences.reduce((s, x) => s + x.weight, 0) };
+    return { i, name: d.name || `#${i + 1}`, time, timeText: d.time || '', url: d.url || '', text: d.text, tr, sentences, weight: sentences.reduce((s, x) => s + x.weight, 0) };
   }
   function parseTime(t) {
     if (!t) return null; let m;
@@ -84,6 +85,8 @@
     const A = p.toks, B = c.toks, n = A.length, m = B.length, T = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
     for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) { const s = match(A[i], B[j]) * Math.min(A[i].wt, B[j].wt); T[i][j] = Math.max(T[i + 1][j], T[i][j + 1], s ? T[i + 1][j + 1] + s : 0); }
     const small = Math.min(p.full, c.full), big = Math.max(p.full, c.full);
+    // The same phrases with none of the same numbers: a report on another event, not a changed copy.
+    const N = A.filter(k => k.num !== null), Q = B.filter(k => k.num !== null); if (N.length > 1 && Q.length > 1 && !N.some(k => Q.some(x => x.num === k.num && x.clock === k.clock))) return { T, sim: 0 };
     return { T, sim: small < 2.5 ? (T[0][0] >= big * 0.95 ? 1 : 0) : T[0][0] / Math.max(small, 0.6 * big) };
   }
   function pairs(p, c, T) {
@@ -135,7 +138,7 @@
       const rivals = docs.map((_, q) => q).filter(q => q !== p && score[q][c] > score[p][c] - 1 && !under(parent, q, c));
       let second = -1, gain = 0; // a text can draw on two sources
       for (let q = 0; q < n; q++) if (q !== p && score[q][c] > 0 && !under(parent, q, c)) { let g = 0; d.sentences.forEach((s, j) => { const a = best[p][c][j], b = best[q][c][j]; if (b.sim >= 0.65) { const more = kinship(docs[q].sentences[b.from], s, b.T) - (a.sim >= COPIED ? Math.max(0, kinship(docs[p].sentences[a.from], s, a.T)) : 0); if (more > 1) g += more; } }); if (g >= 4 && g > gain) { gain = g; second = q; } }
-      return { parent: p, others: rivals, second, share: share[p][c], sure: rivals.length ? 'maybe' : 'likely', directed: directed(p, c), clash: cred[c].includes(p) && docs[p].time !== null && d.time !== null && docs[p].time > d.time, credited: cred[c].includes(p) };
+      return { parent: p, others: rivals, second, share: share[p][c], sure: rivals.length || (share[p][c] < 0.5 && !cred[c].includes(p)) ? 'maybe' : 'likely', directed: directed(p, c), clash: cred[c].includes(p) && docs[p].time !== null && d.time !== null && docs[p].time > d.time, credited: cred[c].includes(p) };
     });
     docs.forEach((d, c) => d.sentences.forEach((s, j) => { // where each sentence came from
       s.origin = null; const { parent: p, second: q } = nodes[c]; let from = p;
@@ -148,7 +151,13 @@
     const changes = findChanges(docs, nodes);
     const order = docs.map((_, i) => i).sort((a, b) => (docs[a].time ?? Infinity) - (docs[b].time ?? Infinity) || depth(parent, a) - depth(parent, b) || a - b);
     const reach = docs.map((_, i) => docs.filter((_, j) => j !== i && under(parent, j, i)).length);
-    return { docs, nodes, ghosts, changes, order, reach, sums: docs.flatMap(checkSums), timed: docs.every(d => d.time !== null) };
+    return { docs, nodes, ghosts, changes, order, reach, common: commonSource(docs), sums: docs.flatMap(checkSums), timed: docs.every(d => d.time !== null) };
+  }
+  // Reports that all lean on one institution (AFAD, NASA) look alike without copying each other.
+  function commonSource(docs) {
+    const by = new Map(); if (docs.length < 3) return null;
+    docs.forEach((d, i) => d.sentences.forEach(s => { if (SAID.test(low(s.text, d.tr)) || /veri|kayıt|data|figures/i.test(s.text)) for (const m of s.text.matchAll(/(?<![\p{L}])[\p{Lu}]{3,7}(?![\p{L}])/gu)) { if (s.text === s.text.toLocaleUpperCase('tr')) break; if (!by.has(m[0])) by.set(m[0], new Set()); by.get(m[0]).add(i); } }));
+    const top = [...by].sort((a, b) => b[1].size - a[1].size)[0]; return top && top[1].size >= Math.max(3, docs.length * 0.6) ? { name: top[0], docs: [...top[1]] } : null;
   }
   const depth = (P, i) => { let d = 0; while (P[i] >= 0 && d < 999) { i = P[i]; d++; } return d; };
   const under = (P, x, top) => { for (let k = 0; x >= 0 && k < 999; k++) { if (x === top) return true; x = P[x]; } return false; };
@@ -193,7 +202,7 @@
         const hit = pr.find(([i, j]) => p.toks[i] === x && b.includes(s.toks[j])), y = hit ? s.toks[hit[1]] : b.find(k => k.unit === x.unit) || (a.length === 1 && b.length === 1 ? b[0] : null); if (!y) continue; b.splice(b.indexOf(y), 1);
         const ratio = Math.max(x.num, y.num) / Math.max(1e-9, Math.min(x.num, y.num)), round = ratio < 1.06, v = y.num;
         add(c, s, o, round ? 'rounded' : 'number', round ? 1 : Math.min(10, 6 + 2 * Math.log10(ratio) * 2), show(p, x), show(s, y), t => nums(t).some(k => k.num === v));
-        Object.assign(list[list.length - 1], { was: x.num, now: y.num, unit: y.percent ? '%' : (s.toks[s.toks.indexOf(y) + 1]?.w || '') });
+        Object.assign(list[list.length - 1], { was: x.num, now: y.num, unit: y.percent ? '%' : y.clock ? '' : (s.toks[s.toks.indexOf(y) + 1]?.w || ''), clock: y.clock });
       }
       // meaning turned round
       let turned = false;
@@ -201,6 +210,7 @@
       for (const x of pw) for (const y of sw) if (!turned && d.tr && x.num === null && (negated(x.w, y.w) || negated(y.w, x.w))) { turned = true; const w = y.w; add(c, s, o, 'reversed', 10, show(p, x), show(s, y), t => t.toks.some(k => k.w === w)); }
       if (!turned && hasNot(p) !== hasNot(s) && o.sim > 0.7) { const had = hasNot(s); add(c, s, o, 'reversed', 9, had ? '' : word(p, hasNot), had ? word(s, hasNot) : '', t => hasNot(t) === had); }
       // certainty, source, scope
+      if (o.sim < 0.7) return; // too loose to say that a word was dropped on purpose
       const h1 = HEDGE.exec(low(p.text, d.tr)), h2 = HEDGE.exec(low(s.text, d.tr));
       if (h1 && !h2) add(c, s, o, 'certain', 7, whole(p, h1.index), '', t => !HEDGE.test(low(t.text, d.tr)));
       if (!h1 && h2) add(c, s, o, 'softer', 2, '', whole(s, h2.index), t => HEDGE.test(low(t.text, d.tr)));
@@ -227,7 +237,7 @@
   function checkSums(d) {
     const out = [];
     for (const s of d.sentences) {
-      const N = s.toks.filter(k => k.num !== null), pc = N.filter(k => k.percent), rest = N.filter(k => !k.percent), t = low(s.text, d.tr); if (pc.length !== 1 || rest.length < 2) continue;
+      const N = s.toks.filter(k => k.num !== null && !k.clock), pc = N.filter(k => k.percent), rest = N.filter(k => !k.percent), t = low(s.text, d.tr); if (pc.length !== 1 || rest.length < 2) continue;
       for (let i = 0; i + 1 < rest.length; i++) {
         const a = rest[i], b = rest[i + 1], gap = t.slice(a.to, b.at), tr = /^[dt][ae]n$/.test(a.suffix || '') && /^(y?[ae]|n[ae])$/.test(b.suffix || ''), en = /\bfrom\s+[^\d\s]?$/.test(t.slice(0, a.at)) && /\bto\b/.test(gap);
         if (!(tr || en) || !a.num) continue;
@@ -260,8 +270,8 @@
   }
   // "Name | 2026-12-29 14:05" then the text; texts separated by a line of ---
   function parse(text) {
-    return String(text).replace(/\r/g, '').split(/^\s*-{3,}\s*$/m).map(b => b.trim()).filter(Boolean).map(b => { const [h, ...r] = b.split('\n'); if (!r.length) return { name: '', time: '', text: h }; const [name, ...t] = h.split('|'); return { name: name.trim(), time: t.join('|').trim(), text: r.join('\n').trim() }; });
+    return String(text).replace(/\r/g, '').split(/^\s*-{3,}\s*$/m).map(b => b.trim()).filter(Boolean).map(b => { const [h, ...r] = b.split('\n'); if (!r.length) return { name: '', time: '', text: h }; const [name, ...t] = h.split('|'); const url = /^\s*https?:\/\/\S+\s*$/.test(t.at(-1) || '') ? t.pop().trim() : ''; return { name: name.trim(), time: t.join('|').trim(), url, text: r.join('\n').trim() }; });
   }
-  const format = docs => docs.map(d => `${d.name}${d.time ? ' | ' + d.time : ''}\n${d.text}`).join('\n---\n');
+  const format = docs => docs.map(d => `${d.name}${d.time || d.url ? ' | ' + (d.time || '') : ''}${d.url ? ' | ' + d.url : ''}\n${d.text}`).join('\n---\n');
   return { analyze, trace, diff, values, parse, format, _internals: { splitSentences, tokenize, number, align, arborescence, negated } };
 });

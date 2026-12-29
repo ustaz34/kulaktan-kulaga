@@ -6,4 +6,4 @@ changes per copy  with times  "certain" links right  marked uncertain  without t
                2         96%                   100%                8%                               96%
                4         99%                   100%                2%                               99%
 
-unrelated texts built from the same words: 43 false links in 1400
+unrelated texts built from the same words: 0 false links in 1400
