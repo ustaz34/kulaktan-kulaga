@@ -12,7 +12,7 @@
 
 ## The site that runs itself
 
-Every half hour a robot reads the RSS feeds of Turkish news sites, matches reports of the same event and compares them. Whoever opens the site finds the day's stories ready: how many sites used the same text, and which word or number changed on the way.
+Several times an hour a robot reads the RSS feeds of Turkish news sites, matches reports of the same event and compares them. Whoever opens the site finds the day's stories ready: how many sites used the same text, and which word or number changed on the way.
 
 The robot runs on GitHub Actions (`robot/`); there is no server. The site goes live once **Settings → Pages → Source: GitHub Actions** is chosen. It obeys robots.txt and does not press sites that refuse it. Article texts are not published: only links, times and short pieces of the sentences that changed. The feeds are listed in `robot/feeds.json`.
 

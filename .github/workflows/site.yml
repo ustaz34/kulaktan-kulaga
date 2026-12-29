@@ -1,7 +1,7 @@
 name: news
 on:
   schedule:
-    - cron: '13,43 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
     inputs: { print: { description: 'Print the result in the log', type: boolean, default: false } }
   push:
