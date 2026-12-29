@@ -16,7 +16,9 @@ Every half hour a robot reads the RSS feeds of Turkish news sites, matches repor
 
 The robot runs on GitHub Actions (`robot/`); there is no server. The site goes live once **Settings → Pages → Source: GitHub Actions** is chosen. It obeys robots.txt and does not press sites that refuse it. Article texts are not published: only links, times and short pieces of the sentences that changed. The feeds are listed in `robot/feeds.json`.
 
-On its first day (29 December 2026) it matched 85 events and found one real reversal: one outlet wrote that a right was not removed by there *being* a post (*bulunmasının*), another by there *not being* one (*bulunmamasının*). Serious changes are rare. Ten sites printing one text is not.
+`robot/check.js` plants mistakes in copies of the real articles it has read and counts what is found; the site shows the current figures. On 29 December 2026: changed numbers 92%, reversed meaning 99%, lost doubt 88%, "some" to "all" 93%, with 2 false alarms in 400 harmless copies. This measures mistakes of the planted kinds, not every way a story can change.
+
+That day it found one real reversal: one outlet wrote that a right was not removed by there *being* a post (*bulunmasının*), another by there *not being* one (*bulunmamasının*). Serious changes are rare. Ten sites printing one text is not.
 
 ## Other ways to use it
 

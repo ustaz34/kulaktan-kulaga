@@ -14,6 +14,8 @@ Bir robot yarım saatte bir Türk haber sitelerinin RSS'lerini okur, aynı olay�
 
 Robot GitHub Actions'ta çalışır (`robot/`), sunucu gerekmez. Site, depo ayarlarında **Settings → Pages → Source: GitHub Actions** seçilince yayına girer. robots.txt kurallarına uyar, erişimi reddeden siteleri zorlamaz. Haber metinleri yayımlanmaz; yalnızca bağlantılar, saatler ve değişen cümlelerden kısa parçalar gösterilir. Kaynak listesi: `robot/feeds.json`.
 
+`robot/check.js`, okunan gerçek haberlerin kopyalarına bilerek yanlış yerleştirip kaçının bulunduğunu sayar; güncel sonuç sitede görünür. 29 Aralık 2026: değişen sayı %92, tersine dönen anlam %99, kaybolan şüphe %88, "bazı"dan "tüm"e %93; zararsız değiştirilen 400 kopyada 2 yanlış alarm.
+
 ## Diğer kullanım yolları
 
 **Eklenti haberleri kendisi bulur.** Bir olay yaz ya da bir haber sayfasında düğmeye bas. Haberleri arar, aynı olayı anlatan en çok 14 haberi açıp okur ve haritayı çizer.
