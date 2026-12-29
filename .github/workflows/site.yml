@@ -31,7 +31,7 @@ jobs:
         if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
         with: { path: .state, key: state-, restore-keys: state- }
       - if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
-        run: npm ci && node robot/run.js
+        run: npm ci && node robot/run.js && node robot/check.js data/check.json
         env: { PRINT: "${{ inputs.print && '1' || '' }}" }
       - uses: actions/cache/save@v4
         if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
