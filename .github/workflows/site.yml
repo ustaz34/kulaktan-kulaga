@@ -1,12 +1,15 @@
 name: news
 on:
+  schedule:
+    - cron: '13,43 * * * *'
   workflow_dispatch:
     inputs: { print: { description: 'Print the result in the log', type: boolean, default: false } }
   push:
     branches: [main]
-    paths: ['robot/**', 'kulaktan.js', 'collect.js', '.github/workflows/site.yml']
+    paths: ['robot/**', '*.js', 'index.html', '.github/workflows/site.yml']
 permissions:
   contents: read
+  pages: read
 concurrency:
   group: news
   cancel-in-progress: false
@@ -14,17 +17,36 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs: { site: '${{ steps.site.outputs.on }}' }
     steps:
+      - id: site # nothing is published, and the timer does no work, until GitHub Pages is switched on for the repository
+        run: if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo on=yes >> "$GITHUB_OUTPUT"; else echo on=no >> "$GITHUB_OUTPUT"; fi
+        env: { GH_TOKEN: '${{ github.token }}' }
       - uses: actions/checkout@v5
+        if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
       - uses: actions/setup-node@v5
+        if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
         with: { node-version: 22 }
-      - run: npm ci
       - uses: actions/cache/restore@v4
+        if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
         with: { path: .state, key: state-, restore-keys: state- }
-      - run: node robot/run.js
+      - if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
+        run: npm ci && node robot/run.js
         env: { PRINT: "${{ inputs.print && '1' || '' }}" }
       - uses: actions/cache/save@v4
-        if: success()
+        if: steps.site.outputs.on == 'yes' || github.event_name != 'schedule'
         with: { path: .state, key: 'state-${{ github.run_id }}' }
-      - uses: actions/upload-artifact@v4
-        with: { name: stories, path: data, retention-days: 3 }
+      - if: steps.site.outputs.on == 'yes'
+        run: mkdir _site && cp -r index.html *.js data _site/ && rm -f _site/build.js
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.site.outputs.on == 'yes'
+        with: { path: _site }
+  publish:
+    needs: collect
+    if: needs.collect.outputs.site == 'yes'
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

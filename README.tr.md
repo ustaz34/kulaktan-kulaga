@@ -8,7 +8,13 @@
 
 (Haber ve yayınlar uydurmadır.)
 
-## İki kullanım yolu
+## Kendi kendine çalışan site
+
+Bir robot yarım saatte bir Türk haber sitelerinin RSS'lerini okur, aynı olayı anlatan haberleri eşleştirir ve karşılaştırır. Siteyi açan, günün haberlerini hazır bulur: kaç site aynı metni kullanmış, hangi kelime ya da sayı yolda değişmiş.
+
+Robot GitHub Actions'ta çalışır (`robot/`), sunucu gerekmez. Site, depo ayarlarında **Settings → Pages → Source: GitHub Actions** seçilince yayına girer. robots.txt kurallarına uyar, erişimi reddeden siteleri zorlamaz. Haber metinleri yayımlanmaz; yalnızca bağlantılar, saatler ve değişen cümlelerden kısa parçalar gösterilir. Kaynak listesi: `robot/feeds.json`.
+
+## Diğer kullanım yolları
 
 **Eklenti haberleri kendisi bulur.** Bir olay yaz ya da bir haber sayfasında düğmeye bas. Haberleri arar, aynı olayı anlatan en çok 14 haberi açıp okur ve haritayı çizer.
 

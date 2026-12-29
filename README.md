@@ -10,7 +10,15 @@
 
 (The story and the outlets are invented.)
 
-## Two ways to use it
+## The site that runs itself
+
+Every half hour a robot reads the RSS feeds of Turkish news sites, matches reports of the same event and compares them. Whoever opens the site finds the day's stories ready: how many sites used the same text, and which word or number changed on the way.
+
+The robot runs on GitHub Actions (`robot/`); there is no server. The site goes live once **Settings → Pages → Source: GitHub Actions** is chosen. It obeys robots.txt and does not press sites that refuse it. Article texts are not published: only links, times and short pieces of the sentences that changed. The feeds are listed in `robot/feeds.json`.
+
+On its first day (29 December 2026) it matched 85 events and found one real reversal: one outlet wrote that a right was not removed by there *being* a post (*bulunmasının*), another by there *not being* one (*bulunmamasının*). Serious changes are rare. Ten sites printing one text is not.
+
+## Other ways to use it
 
 **The extension finds the articles for you.** Type an event, or press the button on a news article. It searches the news, opens up to 14 reports of the same event and draws the map.
 

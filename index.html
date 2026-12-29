@@ -43,7 +43,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <div id="home" hidden><div id="pick"><input id="q" type="search" aria-label="Haberlerde ara"><button id="only" aria-pressed="false" data-t="only">Yalnız değişenler</button></div><ol id="cards"></ol><p id="nohit" data-t="nohit" hidden>Buna uyan haber yok.</p></div>
 <div id="map"></div>
 <div id="play"><button id="go" data-t="play">Haberi yay</button><input id="t" type="range" min="0" max="1000" value="1000" aria-label="Zaman"></div>
-<p class="key" data-t="key">Her kutu bir kaynak, her ip bir kopya. Kırmızı olanlar seçili değişikliği taşıyor. Kesik ip: başka bir kaynak da olabilir. Noktalı ip: ikinci kaynak.</p>
+<p class="key" data-t="key">Her kutu bir kaynak, her ip büyük olasılıkla ortak bir metin. Kırmızı olanlar seçili değişikliği taşıyor. Kesik ip: başka bir kaynak da olabilir. Noktalı ip: ikinci kaynak.</p>
 </div></section>
 <style>
 #list{list-style:none;margin-top:12px}#list li{border-top:1px solid var(--line);padding:10px 0;line-height:1.4}#list a{color:inherit;font-weight:600}#list small{display:block;font-size:15px;color:var(--soft)}
@@ -59,7 +59,7 @@ mark{background:var(--hotbg);color:inherit;border-radius:4px;padding:0 3px;font-
 </style>
 <main><section class="band"><div class="in">
 <h2 data-t="what" id="whath">Yolda ne değişti?</h2><ul id="chg"></ul><p id="none" hidden></p>
-<div id="read"><div id="lists" hidden><h2 data-t="who">Kim kimden almış?</h2><ol id="list"></ol></div>
+<div id="read"><div id="lists" hidden><h2 data-t="who">Kim kiminle aynı metni kullanmış?</h2><ol id="list"></ol></div>
 <div id="texts"><h2 data-t="text">Metin</h2><select id="src" aria-label="Kaynak"></select><p id="from"></p><div id="body"></div></div>
 <div id="ways"><h2 data-t="way">Bu cümlenin yolculuğu</h2><ol id="way"></ol></div></div>
 </div></section>

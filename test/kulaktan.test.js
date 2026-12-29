@@ -71,3 +71,7 @@ test('one syllable, from a real story', () => {
 test('the public digest carries clipped sentences only', () => {
   const d = K.digest(run(E.tr)); assert.ok(d.changes.length > 3); assert.ok(d.store.every(s => s.text.length <= 230)); assert.ok(!JSON.stringify(d).includes('Kahveci Nuri')); const m = d.changes[0], s = d.store[m.places[m.doc][0]]; assert.deepEqual(s.fresh.map(([a, b]) => s.text.slice(a, b)), ['13']);
 });
+test('a newspaper called Karar is not credited by the word karar', () => {
+  const r = run([{ name: 'Karar', time: '09:00', text: 'Belediye yeni parkın yerini bugün açıkladı ve çalışmalar başladı.' }, { name: 'B', time: '10:00', text: 'Mahkeme dün önemli bir karar verdi. Karar taraflara tebliğ edildi.' }]); assert.equal(r.nodes[1].parent, -1);
+  assert.equal(run([{ name: 'Karar', time: '09:00', text: 'Belediye yeni parkın yerini bugün açıkladı.' }, { name: 'B', time: '10:00', text: "Karar'ın haberine göre belediye parkın yerini duyurdu." }]).nodes[1].parent, 0);
+});

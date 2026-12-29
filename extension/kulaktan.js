@@ -121,7 +121,10 @@
     const out = docs.map(() => []), ghosts = new Map();
     const clean = s => low(s, true).replace(/[^\p{L}\d]+/gu, '');
     docs.forEach((d, c) => {
-      docs.forEach((q, p) => { if (p === c || clean(q.name).length < 4) return; const at = clean(d.text).indexOf(clean(q.name)); if (at >= 0) out[c].push(p); });
+      docs.forEach((q, p) => { if (p === c || clean(q.name).length < 3) return;
+        // Karar, Sabah and Akşam are newspapers and everyday words, so a bare name is not a credit.
+        const nm = q.name.replace(/\s*\(\d+\)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), tr = new RegExp(`(?<![\\p{L}\\d])${nm}['’]\\p{L}+(?: \\p{L}+){0,3} (?:haber|göre|yaz|aktar|bildir|konuş|açıkla)`, 'u'), en = new RegExp(`(?:according to|report(?:ed)? (?:by|in)|citing|told)(?: \\p{L}+){0,4} ${nm}(?![\\p{L}\\d])`, 'iu');
+        if (tr.test(d.text) || en.test(d.text)) out[c].push(p); });
       // "X'in haberine göre", "according to X" where X is not among the texts
       const re = /([\p{Lu}][\p{L}\d.]*(?: [\p{Lu}][\p{L}\d.]*){0,3})(?:['’]\p{L}+)?(?: \p{L}+){0,2} (?:haberine|aktardığına|yazdığına|bildirdiğine) göre|(?:according to a report (?:by|in)|first reported by|citing) ([\p{Lu}][\p{L}\d.]*(?: [\p{Lu}][\p{L}\d.]*){0,3})/gu; let m;
       while ((m = re.exec(d.text))) { const name = (m[1] || m[2]).trim(); const k = clean(name); if (docs.some(q => { const w = clean(q.name); return w.length > 3 && (w.includes(k) || k.includes(w)); })) continue; if (!ghosts.has(k)) ghosts.set(k, { name, by: [] }); if (!ghosts.get(k).by.includes(c)) ghosts.get(k).by.push(c); }
@@ -292,9 +295,10 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
   }
   // What may be shown in public: links, times and the few sentences that changed, clipped. Never the full texts.
   function digest(result, max = 220) {
-    const { docs, nodes } = result, ids = new Map(), store = [];
+    const { docs, nodes } = result, ids = new Map(), store = [], focus = new Map(); // where to centre a clipped sentence
+    for (const m of result.changes) { if (m.to) focus.set(m.doc + ':' + m.sentence, m.to); if (m.from) focus.set(m.parentDoc + ':' + m.parentSentence, m.from); }
     const clip = (t, spans) => { if (t.length <= max) return { t, d: 0, end: t.length }; const at = spans.length ? spans[0][0] : 0; let a = Math.max(0, Math.min(at - max * 0.35, t.length - max)); if (a) a = t.indexOf(' ', a) + 1; let b = Math.min(t.length, a + max); if (b < t.length) b = t.lastIndexOf(' ', b); return { t: (a ? '…' : '') + t.slice(a, b) + (b < t.length ? '…' : ''), d: a - (a ? 1 : 0), end: b }; };
-    const keep = (doc, i) => { const k = doc + ':' + i; if (ids.has(k)) return ids.get(k); const s = docs[doc].sentences[i], o = s.origin, from = o ? keep(o.doc, o.i) : -1, df = diff(result, doc, i), c = clip(s.text, df.fresh), id = store.length; ids.set(k, id);
+    const keep = (doc, i) => { const k = doc + ':' + i; if (ids.has(k)) return ids.get(k); const s = docs[doc].sentences[i], o = s.origin, from = o ? keep(o.doc, o.i) : -1, df = diff(result, doc, i), f = focus.has(k) ? s.text.indexOf(focus.get(k).split(' ')[0]) : -1, c = clip(s.text, f >= 0 ? [[f]] : df.fresh), id = store.length; ids.set(k, id);
       store.push({ doc, from, text: c.t, fresh: df.fresh.filter(([a, b]) => a >= c.d && b <= c.end).map(([a, b]) => [a - c.d, b - c.d]), lost: o ? df.lost.slice(0, 12).map(([a, b]) => docs[o.doc].sentences[o.i].text.slice(a, b)).join(' ') : '' }); return id; };
     const changes = result.changes.filter(m => !/unsourced|softer|rounded/.test(m.type)).slice(0, 12).map(m => ({ type: m.type, from: m.from, to: m.to, was: m.was, now: m.now, unit: m.unit, clock: m.clock || undefined, doc: m.doc, parentDoc: m.parentDoc, carriers: m.carriers, rank: +m.rank.toFixed(1), places: Object.fromEntries(Object.entries(m.places).map(([d, l]) => [d, [keep(+d, l[0])]])), values: m.type === 'number' && !m.clock ? values(result, m).map(v => ({ doc: v.doc, value: v.value })) : undefined }));
     return { digest: true, docs: docs.map(d => ({ name: d.name, timeText: d.timeText, url: d.url })), nodes, ghosts: result.ghosts, common: result.common, order: result.order, reach: result.reach, sums: result.sums.map(s => ({ ...s, sentence: undefined })), changes, store };
