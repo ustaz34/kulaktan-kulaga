@@ -2,7 +2,7 @@
 
 **Paste several versions of the same story. See who copied whom, what changed on the way, and how far each change travelled.**
 
-[Türkçe](README.tr.md)
+**[Open the site](https://ustaz34.github.io/kulaktan-kulaga/)** · [Türkçe](README.tr.md)
 
 *Kulaktan kulağa*, "from ear to ear", is the Turkish name of the telephone game.
 

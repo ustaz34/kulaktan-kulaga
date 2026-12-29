@@ -2,7 +2,7 @@
 
 **Aynı haberin farklı sürümlerini ver; kim kimden kopyalamış, yolda ne değişmiş, her değişiklik kaç kaynağa geçmiş gör.**
 
-[English](README.md)
+**[Siteyi aç](https://ustaz34.github.io/kulaktan-kulaga/)** · [English](README.md)
 
 ![İplerle bağlı teneke kutu telefonlar. Başlık: "3 metre yolda 13 metre oldu"; yanlış sayıyı taşıyan kutular kırmızı](docs/tr.png)
 
