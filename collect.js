@@ -48,7 +48,7 @@
     return found.find(o => o.articleBody) || found[0] || {};
   }
   const meta = (doc, ...names) => { for (const n of names) { const v = tidy(doc.querySelector(`meta[property="${n}"],meta[name="${n}"],meta[itemprop="${n}"]`)?.getAttribute('content')); if (v) return v; } return ''; };
-  const noTags = h => new DOMParser().parseFromString(String(h).replace(/<\/(p|div|h\d|li)>|<br\s*\/?>/gi, '\n'), 'text/html').body.textContent;
+  const noTags = h => new DOMParser().parseFromString('<!doctype html><html><head></head><body>' + String(h).replace(/<\/(p|div|h\d|li)>|<br\s*\/?>/gi, '\n') + '</body></html>', 'text/html').body.textContent;
   function paragraphs(doc) { // the block whose own paragraphs hold the most text that is not links
     const sum = new Map();
     for (const p of doc.querySelectorAll('p,h2,h3')) {
