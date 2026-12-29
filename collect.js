@@ -35,6 +35,11 @@
     return new DOMParser().parseFromString(dec.decode(buf), 'text/html');
   }
 
+  // Many Turkish sites print their local time without saying so. Turkey is UTC+3 all year.
+  function when(s, local = '+03:00') {
+    s = tidy(s); if (!s) return null; if (/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(s)) s = s.replace(' ', 'T').replace(/(\.\d{3})\d+$/, '$1') + local;
+    return Date.parse(s) || null;
+  }
   // ---------- one article ----------
   const SKIP = /^(reklam|haberin devamı|i̇?lgili haber|ilginizi çekebilir|bunlar da ilginizi|kaynak\s*:|editör\s*:|muhabir\s*:|foto(ğraf)?\s*:|haber(i)? giriş|son güncelleme|güncelleme\s*:|yayınlan|abone ol|bizi takip|whatsapp|google news|tüm hakları|yorum yap|paylaş|advertisement|read more|related|sign up|subscribe|follow us|share this|all rights reserved|copyright|©)|telif hakkı|iktibas edilemez|izinsiz kullanılamaz|emoji ile tepki/i;
   function jsonLd(doc) {
@@ -58,10 +63,10 @@
     const flat = a => a.join(' ').replace(/\s+/g, ''); // some sites put only the opening line in one place and the rest in the other
     if (body.length) ps = flat(body).length > flat(ps).length * 0.6 ? body : flat(ps).includes(flat(body)) ? ps : [...body, ...ps];
     const seen = new Set(), lines = ps.filter(t => { const k = t.toLocaleLowerCase('tr'); if (SKIP.test(t) || seen.has(k)) return false; seen.add(k); return true; });
-    const when = Date.parse(ld.datePublished || meta(doc, 'article:published_time', 'datePublished', 'pubdate', 'publishdate') || '') || item.time || null;
+    const time = when(ld.datePublished) || when(meta(doc, 'article:published_time', 'datePublished', 'pubdate', 'publishdate')) || item.time || null;
     let host = ''; try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch { /* unknown address */ }
     const title = tidy(ld.headline ? noTags(ld.headline) : '') || meta(doc, 'og:title') || tidy(doc.title);
-    return { url: item.url || '', title, time: when, name: (item.source || meta(doc, 'og:site_name') || tidy(ld.publisher?.name) || host || '?').replace(/[|\n]/g, ' ').slice(0, 40), text: lines.join('\n').slice(0, 9000) };
+    return { url: item.url || '', title, time, name: (item.source || meta(doc, 'og:site_name') || tidy(ld.publisher?.name) || host || '?').replace(/[|\n]/g, ' ').slice(0, 40), text: lines.join('\n').slice(0, 9000) };
   }
 
   // ---------- same event? ----------
@@ -89,5 +94,5 @@
     const out = same.map(d => { const n = (names.get(d.name) || 0) + 1; names.set(d.name, n); return { name: d.name + (n > 1 ? ` (${n})` : ''), time: d.time ? stamp(d.time) : '', url: d.url.replace(/\|/g, '%7C'), text: d.text.replace(/^\s*-{3,}\s*$/gm, '') }; });
     return { docs: out, failed: list.length + (seed?.text?.length > 200 ? 1 : 0) - out.length };
   }
-  return { collect, article, _internals: { queryFor, readFeed, sameEvent, words } };
+  return { collect, article, _internals: { queryFor, readFeed, sameEvent, words, stem, vectors, like, when, noTags, tidy } };
 });

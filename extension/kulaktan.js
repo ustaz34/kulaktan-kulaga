@@ -262,6 +262,15 @@
     }
     return out;
   }
+  // What may be shown in public: links, times and the few sentences that changed, clipped. Never the full texts.
+  function digest(result, max = 220) {
+    const { docs, nodes } = result, ids = new Map(), store = [];
+    const clip = (t, spans) => { if (t.length <= max) return { t, d: 0, end: t.length }; const at = spans.length ? spans[0][0] : 0; let a = Math.max(0, Math.min(at - max * 0.35, t.length - max)); if (a) a = t.indexOf(' ', a) + 1; let b = Math.min(t.length, a + max); if (b < t.length) b = t.lastIndexOf(' ', b); return { t: (a ? '…' : '') + t.slice(a, b) + (b < t.length ? '…' : ''), d: a - (a ? 1 : 0), end: b }; };
+    const keep = (doc, i) => { const k = doc + ':' + i; if (ids.has(k)) return ids.get(k); const s = docs[doc].sentences[i], o = s.origin, from = o ? keep(o.doc, o.i) : -1, df = diff(result, doc, i), c = clip(s.text, df.fresh), id = store.length; ids.set(k, id);
+      store.push({ doc, from, text: c.t, fresh: df.fresh.filter(([a, b]) => a >= c.d && b <= c.end).map(([a, b]) => [a - c.d, b - c.d]), lost: o ? df.lost.slice(0, 12).map(([a, b]) => docs[o.doc].sentences[o.i].text.slice(a, b)).join(' ') : '' }); return id; };
+    const changes = result.changes.slice(0, 12).map(m => ({ type: m.type, from: m.from, to: m.to, was: m.was, now: m.now, unit: m.unit, clock: m.clock || undefined, doc: m.doc, parentDoc: m.parentDoc, carriers: m.carriers, rank: +m.rank.toFixed(1), places: Object.fromEntries(Object.entries(m.places).map(([d, l]) => [d, [keep(+d, l[0])]])), values: m.type === 'number' && !m.clock ? values(result, m).map(v => ({ doc: v.doc, value: v.value })) : undefined }));
+    return { digest: true, docs: docs.map(d => ({ name: d.name, timeText: d.timeText, url: d.url })), nodes, ghosts: result.ghosts, common: result.common, order: result.order, reach: result.reach, sums: result.sums.map(s => ({ ...s, sentence: undefined })), changes, store };
+  }
   // The path of one sentence, newest first.
   function trace(result, doc, i) {
     const out = []; let cur = result.docs[doc]?.sentences[i];
@@ -273,5 +282,5 @@
     return String(text).replace(/\r/g, '').split(/^\s*-{3,}\s*$/m).map(b => b.trim()).filter(Boolean).map(b => { const [h, ...r] = b.split('\n'); if (!r.length) return { name: '', time: '', text: h }; const [name, ...t] = h.split('|'); const url = /^\s*https?:\/\/\S+\s*$/.test(t.at(-1) || '') ? t.pop().trim() : ''; return { name: name.trim(), time: t.join('|').trim(), url, text: r.join('\n').trim() }; });
   }
   const format = docs => docs.map(d => `${d.name}${d.time || d.url ? ' | ' + (d.time || '') : ''}${d.url ? ' | ' + d.url : ''}\n${d.text}`).join('\n---\n');
-  return { analyze, trace, diff, values, parse, format, _internals: { splitSentences, tokenize, number, align, arborescence, negated } };
+  return { analyze, trace, diff, values, digest, parse, format, _internals: { splitSentences, tokenize, number, align, arborescence, negated } };
 });
