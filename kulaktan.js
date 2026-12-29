@@ -204,9 +204,14 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
   // ---------- what changed ----------
   const shout = t => { const l = t.match(/\p{L}/gu) || []; return l.filter(c => c !== c.toLocaleLowerCase('tr')).length > l.length * 0.6; }; // headings in capitals
   const nums = s => s.toks.filter(k => k.num !== null && !(k.num > 1900 && k.num < 2100 && k.digits));
-  const NEG = /^(.{2,}?)(m[aeıiuü])(.*)$/;
-  function negated(a, b) { // yasaklandı / yasaklanmadı: same word but for the negative syllable
-    if (a.length + 2 !== b.length) return false; for (let i = 2; i < b.length - 1; i++) if (/^m[ae]$/.test(b.slice(i, i + 2)) && b.slice(0, i) + b.slice(i + 2) === a) return true; return false;
+  // yasaklandı / yasaklanmadı, yapılacak / yapılmayacak, ediliyor / edilmiyor, gelir / gelmez, bulunduğu / bulunmadığı
+  const fold = w => w.replace(/[ıiuü]/g, 'i').replace(/[ae]/g, 'a').replace(/t(?=[iaı])/g, 'd').replace(/ğ/g, 'g'); // vowel harmony aside
+  function negated(a, b) { // is b the negative of a?
+    if ((a === 'var' && b === 'yok') || (a === 'vardı' && b === 'yoktu')) return true; if (a.length < 4 || b.length < 5) return false; const A = fold(a);
+    for (let i = 2; i < b.length - 1; i++) { if (b[i] !== 'm') continue; const h = b.slice(0, i), t = b.slice(i);
+      let m; if ((m = /^m[ae]y([ae]c.*)$/.exec(t)) || (m = /^m([ıiuü]yor.*)$/.exec(t)) || (m = /^m[ae](.{2,})$/.exec(t))) { if (fold(h + m[1]) === A) return true; }
+      if ((m = /^m[ae]z(.*)$/.exec(t)) && new RegExp('^' + fold(h) + '[ia]?r' + fold(m[1]) + '$').test(A)) return true; }
+    return false;
   }
   const hasNot = s => s.toks.some(k => /^(değildir?|not|never|didn|isn|wasn|won|cannot|aren|weren|doesn)$/.test(k.w));
   const show = (s, k) => s.text.slice(k.at, k.to);
@@ -218,12 +223,13 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
       const o = s.origin; if (!o || shout(s.text)) return; const p = docs[o.doc].sentences[o.i], pr = pairs(p, s, o.T);
       if (o.loose && nodes[c].parent < 0) return; // alike by chance or by translation, not by copying
       const cover = o.T[0][0] / Math.max(p.full, s.full); // how much of the longer sentence the two share
+      const lostT = p.toks.filter(k => !s.toks.some(q => q.w === k.w)), newT = s.toks.filter(k => !p.toks.some(q => q.w === k.w)), twin = cover >= 0.8 && lostT.length <= 3 && newT.length <= 3; // the same sentence but for a word or two
       // numbers
       const A = nums(p), B = nums(s), a = A.filter(x => !B.some(y => y.num === x.num)), b = B.filter(y => !A.some(x => x.num === y.num));
       for (const x of a) {
         const hit = pr.find(([i, j]) => p.toks[i] === x && b.includes(s.toks[j])), y = hit ? s.toks[hit[1]] : b.find(k => k.unit === x.unit) || (a.length === 1 && b.length === 1 ? b[0] : null); if (!y || x.unit !== y.unit || cover < 0.6 || !hit) continue; b.splice(b.indexOf(y), 1);
         // If either value also stands elsewhere in the other text, the two sentences are about different things.
-        if (docs[o.doc].sentences.some(q => q.toks.some(k => k.num === y.num)) || d.sentences.some(q => q.toks.some(k => k.num === x.num))) continue;
+        if (!twin && (docs[o.doc].sentences.some(q => q.toks.some(k => k.num === y.num)) || d.sentences.some(q => q.toks.some(k => k.num === x.num)))) continue;
         const ratio = Math.max(x.num, y.num) / Math.max(1e-9, Math.min(x.num, y.num)), round = ratio < 1.06, v = y.num;
         add(c, s, o, round ? 'rounded' : 'number', round ? 1 : Math.min(10, 6 + 2 * Math.log10(ratio) * 2), show(p, x), show(s, y), t => nums(t).some(k => k.num === v));
         Object.assign(list[list.length - 1], { was: x.num, now: y.num, unit: y.percent ? '%' : y.clock ? '' : (s.toks[s.toks.indexOf(y) + 1]?.w || ''), clock: y.clock });
@@ -237,12 +243,14 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
       if (o.sim < 0.7) return; // too loose to say that a word was dropped on purpose
       const h1 = HEDGE.exec(low(p.text, d.tr)), h2 = HEDGE.exec(low(s.text, d.tr));
       const near = [s.i - 1, s.i + 1].some(i => d.sentences[i] && HEDGE.test(low(d.sentences[i].text, d.tr)));
-      if (h1 && !h2 && !near && cover >= 0.6 && !SOFT.test(low(s.text, d.tr))) add(c, s, o, 'certain', 7, whole(p, h1.index), '', t => !HEDGE.test(low(t.text, d.tr)));
+      const doubt = twin && lostT.find(k => HEDGE.test(k.w) && k.w !== 'iddiaya'), still = newT.some(k => HEDGE.test(k.w) || SOFT.test(k.w)) || (doubt && p.toks.filter(k => HEDGE.test(k.w)).length > 1 && h2);
+      if (doubt && !still) add(c, s, o, 'certain', 7, show(p, doubt), '', t => !t.toks.some(k => k.w === doubt.w));
+      else if (h1 && !h2 && !near && cover >= 0.6 && !SOFT.test(low(s.text, d.tr))) add(c, s, o, 'certain', 7, whole(p, h1.index), '', t => !HEDGE.test(low(t.text, d.tr)));
       if (!h1 && h2) add(c, s, o, 'softer', 2, '', whole(s, h2.index), t => HEDGE.test(low(t.text, d.tr)));
       const a1 = SAID.exec(low(p.text, d.tr)), a2 = SAID.exec(low(s.text, d.tr));
       if (a1 && !a2 && !(h1 && !h2 && whole(p, h1.index) === whole(p, a1.index))) add(c, s, o, 'unsourced', 5, whole(p, a1.index), '', t => !SAID.test(low(t.text, d.tr)));
-      const some = p.toks.find(k => SOME.has(k.w)), every = s.toks.find(k => ALL.has(k.w));
-      if (some && every && cover >= 0.6 && !p.toks.some(k => ALL.has(k.w))) { const w = every.w; add(c, s, o, 'broader', 7, show(p, some), show(s, every), t => t.toks.some(k => k.w === w)); }
+      const some = lostT.find(k => SOME.has(k.w)), every = newT.find(k => ALL.has(k.w));
+      if (some && every && cover >= 0.6) { const w = every.w; add(c, s, o, 'broader', 7, show(p, some), show(s, every), t => t.toks.some(k => k.w === w)); }
       // words put in someone's mouth
       const q1 = p.toks.filter(k => k.quote), q2 = s.toks.filter(k => k.quote);
       const even = x => ((x.text.match(/["“”]/g) || []).length % 2) === 0; if (q1.length > 3 && q2.length > 3 && even(p) && even(s)) { const gone = q1.filter(k => !q2.some(x => x.stem === k.stem) && k.wt === 1), neu = q2.filter(k => !q1.some(x => x.stem === k.stem) && k.wt === 1); if (neu.length && gone.length && neu.length < 5 && gone.length < 5 && !list.some(l => l.doc === c && l.sentence === s.i && l.type !== 'softer')) { const w = neu[0].w; add(c, s, o, 'quote', 6, gone.map(k => show(p, k)).join(' '), neu.map(k => show(s, k)).join(' '), t => t.toks.some(k => k.w === w)); } }

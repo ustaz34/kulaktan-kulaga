@@ -75,3 +75,10 @@ test('a newspaper called Karar is not credited by the word karar', () => {
   const r = run([{ name: 'Karar', time: '09:00', text: 'Belediye yeni parkın yerini bugün açıkladı ve çalışmalar başladı.' }, { name: 'B', time: '10:00', text: 'Mahkeme dün önemli bir karar verdi. Karar taraflara tebliğ edildi.' }]); assert.equal(r.nodes[1].parent, -1);
   assert.equal(run([{ name: 'Karar', time: '09:00', text: 'Belediye yeni parkın yerini bugün açıkladı.' }, { name: 'B', time: '10:00', text: "Karar'ın haberine göre belediye parkın yerini duyurdu." }]).nodes[1].parent, 0);
 });
+test('negatives in all their Turkish shapes', () => {
+  for (const [a, b] of [['yasaklandı', 'yasaklanmadı'], ['uygulanacak', 'uygulanmayacak'], ['ediliyor', 'edilmiyor'], ['bulunduğu', 'bulunmadığı'], ['edilir', 'edilmez'], ['yapıldığını', 'yapılmadığını'], ['geçti', 'geçmedi'], ['var', 'yok']]) { assert.ok(I.negated(a, b), b); assert.ok(!I.negated(b, a), b); }
+  for (const [a, b] of [['açık', 'açıklama'], ['çalışan', 'çalışma'], ['kaldı', 'kalmak'], ['yapılan', 'yapılması'], ['alan', 'alman'], ['toplandı', 'toplam']]) assert.ok(!I.negated(a, b), a + ' ' + b);
+});
+test('a changed number is seen even when the old one stands elsewhere', () => {
+  const m = two('Kazada 5 kişi yaralandı ve hastaneye kaldırıldı.\nYaralılardan sonra 5 araç yoldan çekildi.', 'Kazada 12 kişi yaralandı ve hastaneye kaldırıldı.\nYaralılardan sonra 5 araç yoldan çekildi.').changes; assert.equal(m[0]?.type, 'number');
+});
