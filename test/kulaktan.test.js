@@ -85,3 +85,8 @@ test('a changed number is seen even when the old one stands elsewhere', () => {
 test('the page demo finds what was changed', () => {
   const k = two('Sahilde balıkçılar yaklaşık 3 metre uzunluğunda bir canlı gördü.\nBelediye, denize girişin yasaklanmadığını açıkladı.', 'Sahilde balıkçılar 13 metre uzunluğunda bir canlı gördü.\nBelediye, denize girişin yasaklandığını açıkladı.').changes.map(c => c.type).sort(); assert.deepEqual(k, ['certain', 'number', 'reversed']);
 });
+test('a shared quotation does not make two sentences one', () => {
+  const q = '"Bu görüşmeler kısa süre sonra yapılacak yerel seçimle ilgiliydi, protestolarla ilgili hiçbir şey konuşulmadı, bunu herkes okuyabilir ve görebilir" dedi.';
+  assert.ok(!two('Konuşmaların içeriğinin dosyada olduğunu söyleyen avukat, ' + q, 'Görüşmelerin protestolarla ilgisi olmadığını vurgulayan avukat, ' + q).changes.some(c => c.type === 'reversed'));
+  const m = two('Lider, füze programını ortadan kaldırma iddiasıyla saldırı düzenlediklerini duyurmuştu.', 'Lider, füze programını ortadan kaldırma amacıyla saldırı düzenlediklerini duyurmuştu.').changes[0]; assert.deepEqual([m.type, m.from, m.to], ['certain', 'iddiasıyla', 'amacıyla']);
+});

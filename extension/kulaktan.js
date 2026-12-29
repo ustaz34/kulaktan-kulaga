@@ -224,10 +224,12 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
       if (o.loose && nodes[c].parent < 0) return; // alike by chance or by translation, not by copying
       const cover = o.T[0][0] / Math.max(p.full, s.full); // how much of the longer sentence the two share
       const lostT = p.toks.filter(k => !s.toks.some(q => q.w === k.w)), newT = s.toks.filter(k => !p.toks.some(q => q.w === k.w)), twin = cover >= 0.8 && lostT.length <= 3 && newT.length <= 3; // the same sentence but for a word or two
+      // A long quotation can make two different sentences look alike, so the word beside the change must match too.
+      const beside = (x, y) => [-1, 1].some(e => { const a = p.toks[p.toks.indexOf(x) + e], b = s.toks[s.toks.indexOf(y) + e]; return a && b && (a.w === b.w || (a.w.length > 3 && a.stem === b.stem)) && pr.some(([i, j]) => p.toks[i] === a && s.toks[j] === b); });
       // numbers
       const A = nums(p), B = nums(s), a = A.filter(x => !B.some(y => y.num === x.num)), b = B.filter(y => !A.some(x => x.num === y.num));
       for (const x of a) {
-        const hit = pr.find(([i, j]) => p.toks[i] === x && b.includes(s.toks[j])), y = hit ? s.toks[hit[1]] : b.find(k => k.unit === x.unit) || (a.length === 1 && b.length === 1 ? b[0] : null); if (!y || x.unit !== y.unit || cover < 0.6 || !hit) continue; b.splice(b.indexOf(y), 1);
+        const hit = pr.find(([i, j]) => p.toks[i] === x && b.includes(s.toks[j])), y = hit ? s.toks[hit[1]] : b.find(k => k.unit === x.unit) || (a.length === 1 && b.length === 1 ? b[0] : null); if (!y || x.unit !== y.unit || cover < 0.6 || !hit || !(beside(x, y) || twin)) continue; b.splice(b.indexOf(y), 1);
         // If either value also stands elsewhere in the other text, the two sentences are about different things.
         if (!twin && (docs[o.doc].sentences.some(q => q.toks.some(k => k.num === y.num)) || d.sentences.some(q => q.toks.some(k => k.num === x.num)))) continue;
         const ratio = Math.max(x.num, y.num) / Math.max(1e-9, Math.min(x.num, y.num)), round = ratio < 1.06, v = y.num;
@@ -237,14 +239,15 @@ for (const m of d.text.matchAll(/(?<![\p{L}])(AFAD|TÜİK|MGM|MASAK|TCMB|BDDK|SP
       // meaning turned round
       let turned = false;
       const pw = p.toks.filter(k => !s.toks.some(q => q.w === k.w)), sw = s.toks.filter(k => !p.toks.some(q => q.w === k.w));
-      if (cover >= 0.72 || twin) for (const x of pw) for (const y of sw) if (!turned && d.tr && x.num === null && (negated(x.w, y.w) || negated(y.w, x.w))) { turned = true; const w = y.w; add(c, s, o, 'reversed', 10, show(p, x), show(s, y), t => t.toks.some(k => k.w === w)); }
+      if (cover >= 0.72 || twin) for (const x of pw) for (const y of sw) if (!turned && d.tr && x.num === null && beside(x, y) && (negated(x.w, y.w) || negated(y.w, x.w))) { turned = true; const w = y.w; add(c, s, o, 'reversed', 10, show(p, x), show(s, y), t => t.toks.some(k => k.w === w)); }
       if (!turned && hasNot(p) !== hasNot(s) && cover >= (d.tr ? 0.85 : 0.7)) { const had = hasNot(s); add(c, s, o, 'reversed', 9, had ? '' : word(p, hasNot), had ? word(s, hasNot) : '', t => hasNot(t) === had); }
       // certainty, source, scope
       if (o.sim < 0.7) return; // too loose to say that a word was dropped on purpose
       const h1 = HEDGE.exec(low(p.text, d.tr)), h2 = HEDGE.exec(low(s.text, d.tr));
       const near = [s.i - 1, s.i + 1].some(i => d.sentences[i] && HEDGE.test(low(d.sentences[i].text, d.tr)));
       const doubt = twin && lostT.find(k => HEDGE.test(k.w) && k.w !== 'iddiaya'), still = newT.some(k => HEDGE.test(k.w) || SOFT.test(k.w)) || (doubt && p.toks.filter(k => HEDGE.test(k.w)).length > 1 && h2);
-      if (doubt && !still) add(c, s, o, 'certain', 7, show(p, doubt), '', t => !t.toks.some(k => k.w === doubt.w));
+      const instead = newT.filter(k => k.num === null && k.wt === 1); // "iddiasıyla" became "amacıyla"
+      if (doubt && !still) add(c, s, o, 'certain', 7, show(p, doubt), instead.length === 1 && beside(doubt, instead[0]) ? show(s, instead[0]) : '', t => !t.toks.some(k => k.w === doubt.w));
       else if (h1 && !h2 && !near && cover >= 0.6 && !SOFT.test(low(s.text, d.tr))) add(c, s, o, 'certain', 7, whole(p, h1.index), '', t => !HEDGE.test(low(t.text, d.tr)));
       if (!h1 && h2) add(c, s, o, 'softer', 2, '', whole(s, h2.index), t => HEDGE.test(low(t.text, d.tr)));
       const a1 = SAID.exec(low(p.text, d.tr)), a2 = SAID.exec(low(s.text, d.tr));
