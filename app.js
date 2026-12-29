@@ -24,14 +24,14 @@ const copies=S=>S.nodes.filter(x=>x.parent>=0&&(x.share>=.5||x.credited)).length
 const kin=S=>{const near=new Set();S.nodes.forEach((x,i)=>{if(x.parent>=0&&x.share>=.5){near.add(i);near.add(x.parent)}});return near.size};
 let STORIES=null,ABOUT=null,view='own';
 function run(){R=K.analyze(K.parse(raw));enter()}
-function enter(){stop();cur=0;const t=T[lang],m=M(),n=R.docs.length;$('t').value=1000;
+function enter(){stop();cur=R.digest&&!big(R)?-1:0;const t=T[lang],m=M(),n=R.docs.length;$('t').value=1000;
  for(const s of['map','play'])$(s).hidden=!n;q('main>section').hidden=!n;q('.key').hidden=n<2;$('home').hidden=true;$('edit').hidden=view!=='own';
  if(m){const last=R.order.filter(i=>m.places[i]).at(-1);doc=last;sen=m.places[last][0]}else{doc=R.order.at(-1)??0;sen=R.digest?null:0}
  draw()}
 function head(){const t=T[lang],m=M(),n=R.docs.length,h=q('h1'),links=R.nodes.some(x=>x.parent>=0);$('kick').textContent='';if(R.digest){const b=el('a','','← '+t.back);b.href='#';$('kick').append(b,'  ·  '+R.title);
   const k=kin(R);if(!m||m.type==='word'){h.textContent=t.mix(k,n);const f=R.order.find(i=>R.nodes.some(x=>x.parent===i&&x.share>=.5));$('sub').textContent=(k>1&&f!=null?t.mixt(name(f)):t.own2)+(R.common?' '+t.common(R.common.name,R.common.docs.length,n):'');return}}
  h.textContent=n<2?t.few:m?t.h[m.type](m):links?t.clean:t.apart;$('sub').textContent=n<2?t.fewt:m?t.sub(name(m.doc),m.carriers.length,n):links?t.cleant:t.apartt;if(n>1&&R.common)$('sub').textContent+=' '+t.common(R.common.name,R.common.docs.length,n)}
-function draw(){const t=T[lang];if(view==='home')return home();head();map();$('whath').hidden=$('chg').hidden=!R.changes.length;$('lists').hidden=!R.digest;$('ways').hidden=R.digest&&!R.changes.length;$('texts').hidden=R.digest;if(R.digest)sources();
+function draw(){const t=T[lang];if(view==='home')return home();head();map();$('whath').hidden=$('chg').hidden=!R.changes.length;$('lists').hidden=!R.digest;$('ways').hidden=R.digest&&sen==null;$('texts').hidden=R.digest;if(R.digest)sources();
  $('chg').replaceChildren(...R.changes.slice(0,24).map((m,i)=>{const li=el('li'),b=el('button');b.setAttribute('aria-pressed',i===cur);b.append(el('span','',t.kind[m.type]));const w=el('b');if(m.from&&m.to){w.append(el('s','',m.from),' → '+m.to)}else w.textContent=m.from?t.gone(m.from):m.to?t.come(m.to):t.kind[m.type];b.append(w,el('span','',t.reach(name(m.doc),m.carriers.length)));b.onclick=()=>{cur=i;const last=R.order.filter(k=>m.places[k]).at(-1);doc=last;sen=m.places[last][0];stop();$('t').value=1000;draw()};li.append(b);return li}));
  $('none').hidden=!!R.changes.length||!!R.digest;$('none').textContent=T[lang].cleant;text();charts()}
 function pieces(s,ranges,tag){const f=document.createDocumentFragment(),join=[];for(const[a,b]of ranges){const l=join.at(-1);if(l&&/^[\s'’,]*$/.test(s.slice(l[1],a)))l[1]=b;else join.push([a,b])}let at=0;for(const[a,b]of join){if(a<at)continue;f.append(s.slice(at,a),el(tag,'',s.slice(a,b)));at=b}f.append(s.slice(at));return f}
@@ -57,12 +57,12 @@ function mini(S){const n=S.docs.length,rank=[],m=big(S),hot=i=>!!m?.places[i];S.
  S.nodes.forEach((x,i)=>{if(x.parent<0)return;const[a,b]=P[x.parent],[c,d]=P[i];g.append(sv('path',{d:`M${a} ${b}C${a+(c-a)*.4} ${b} ${c-(c-a)*.45} ${d} ${c} ${d}`,class:(hot(i)&&hot(x.parent)?'hot ':'')+(x.sure==='maybe'?'maybe':'')}))});P.forEach(([x,y],i)=>g.append(sv('rect',{x:x-5,y:y-6.5,width:10,height:13,rx:2.5,class:hot(i)?'hot':''})));return g}
 function home(){stop();const t=T[lang],only=$('only').getAttribute('aria-pressed')==='true',w=$('q').value.trim().toLocaleLowerCase('tr');for(const s of['map','play'])$(s).hidden=true;q('.key').hidden=true;q('main>section').hidden=$('nums').hidden=$('edit').hidden=true;$('home').hidden=false;$('kick').textContent='';$('q').placeholder=t.find;
  q('h1').textContent=t.home;$('sub').textContent=ABOUT?t.homet(ABOUT,new Date(ABOUT.made).toLocaleString(lang==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):'';
- const list=STORIES.filter(S=>(!only||S.changes.length)&&(!w||(S.title+' '+S.docs.map(d=>d.name).join(' ')).toLocaleLowerCase('tr').includes(w)));$('nohit').hidden=!!list.length;
+ const list=STORIES.filter(S=>(!only||big(S))&&(!w||(S.title+' '+S.docs.map(d=>d.name).join(' ')).toLocaleLowerCase('tr').includes(w)));$('nohit').hidden=!!list.length;
  $('cards').replaceChildren(...list.map(S=>{const li=el('li'),a=el('a'),m=big(S);a.href='#'+S.id;a.append(mini(S),el('b','',S.title));if(m)a.append(el('span','find',t.h[m.type](m)));a.append(el('span','',t.mix(kin(S),S.docs.length)));li.append(a);return li}))}
 function route(){const h=location.hash.slice(1),S=STORIES?.find(x=>x.id===h);if(S){view='story';R=S;$('add').closest('section').hidden=true;enter();scrollTo(0,0)}else if(!STORIES||h==='kendi'){view='own';run()}else{view='home';home();if(!h)scrollTo(0,0)}$('own').hidden=view==='own'}
 function map(){const box=$('map'),n=R.docs.length;if(!n)return;const W0=box.clientWidth,tall=W0<700,m=M(),hot=i=>!!m?.places[i],rank=[];R.order.forEach((i,k)=>rank[i]=k);
  const {lane,L}=lanes(R,rank);
- const gap=tall?Math.min(46,(W0-210)/Math.max(1,L)):Math.max(64,Math.min(96,250/Math.max(1,L))),W=tall?W0:Math.max(W0,n*88),H=tall?n*78+36:L*gap+172;
+ const gap=tall?Math.min(46,(W0-210)/Math.max(1,L)):Math.max(64,Math.min(96,250/Math.max(1,L))),W=tall?W0:Math.max(W0,n*78),H=tall?n*78+36:L*gap+172;
  const P=R.docs.map((_,i)=>tall?[30+lane[i]*gap,52+rank[i]*78]:[62+(W-124)*(n>1?rank[i]/(n-1):.5),70+lane[i]*gap]);
  const svg=sv('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`}),E=[],N=[],rings=sv('g',{});svg.append(rings);
  const string=(a,b,c)=>{const[x,y]=P[a],[u,v]=P[b],s=tall?`M${x} ${y}C${x} ${y+44} ${u} ${v-50} ${u} ${v}`:`M${x} ${y}C${x+(u-x)*.4} ${y+(y===v?26:0)} ${u-(u-x)*.45} ${v+(y===v?26:0)} ${u} ${v}`,p=sv('path',{d:s,class:c,pathLength:c.includes('maybe')||c.includes('two')?undefined:1});if(!p.getAttribute('pathLength')||p.getAttribute('pathLength')==='undefined')p.removeAttribute('pathLength');svg.append(p);E.push({p,a:rank[a],b:rank[b],plain:p.hasAttribute('pathLength')})};
@@ -71,7 +71,7 @@ function map(){const box=$('map'),n=R.docs.length;if(!n)return;const W0=box.clie
   g.append(sv('rect',{class:'sel',x:-25,y:-28,width:50,height:56,rx:13}),sv('path',{class:'can',d:'M-17 -15V15A17 6 0 0 0 17 15V-15Z'}),sv('path',{class:'rib',d:'M-17 -3A17 6 0 0 0 17 -3M-17 5A17 6 0 0 0 17 5'}),sv('ellipse',{class:'can',cx:0,cy:-15,rx:17,ry:6}),sv('ellipse',{class:'mouth',cx:0,cy:-15,rx:12,ry:3.6}));
   const tm=(R.docs[i].timeText.match(/\d\d?[:.]\d\d\s*$/)||[R.docs[i].timeText])[0],full=name(i),max=tall?19:W/n<104?12:15,nm=full.length>max?full.slice(0,max-1)+'…':full;
   if(tall){const lx=30+L*gap+34-x;g.append(sv('text',{x:lx,y:-1},nm),sv('text',{x:lx,y:17,class:'tm'},tm))}else g.append(sv('text',{x:0,y:45,'text-anchor':'middle'},nm),sv('text',{x:0,y:62,'text-anchor':'middle',class:'tm'},tm));
-  g.append(sv('title',{},full));const pick=()=>{doc=i;sen=m?.places[i]?.[0]??(R.digest?null:0);text()};g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};svg.append(g);N.push({g,k:rank[i],x,y,hot:hot(i)})}
+  g.append(sv('title',{},full));const pick=()=>{doc=i;if(R.digest&&m?.places[i]==null&&!R.store.some(x=>x.doc===i)){document.querySelectorAll('.node').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));return}sen=m?.places[i]?.[0]??(R.digest?null:0);text()};g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};svg.append(g);N.push({g,k:rank[i],x,y,hot:hot(i)})}
  box.replaceChildren(svg);parts={E,N,rings,n};at(+$('t').value/1000)}
 function at(f){if(!parts)return;const{E,N,rings,n}=parts,u=f>=1?1e9:f*(n+.6)-.05;rings.replaceChildren();
  for(const e of E){const p=Math.max(0,Math.min(1,(u-e.a)/(e.b-e.a||1)));if(e.plain){e.p.style.strokeDasharray=p<1?`${p} 1`:'';e.p.style.opacity=p?1:0}else e.p.style.opacity=p<1?p*.6:1}
