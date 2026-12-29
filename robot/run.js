@@ -72,6 +72,7 @@ const sources = (list, g) => new Set(g.ids.map(i => list[i].name)).size;
   fs.writeFileSync(OUT, '[\n' + top.map(s => JSON.stringify(s)).join(',\n') + '\n]\n'); fs.writeFileSync(path.join(path.dirname(OUT), 'about.json'), JSON.stringify([{ made: now, feeds: health.filter(h => h[1]).length, headlines: Object.keys(state).length, read: list.length, stories: top.length }])); fs.writeFileSync(STATE, JSON.stringify(state));
   log(`\n${stories.length} stories, ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB\n`);
   for (const s of top) { log(`# ${s.docs.length} src, ${s.links} links | ${s.title}${s.common ? ' [' + s.common.name + ']' : ''}`); for (const c of s.changes.filter((c, i) => c.type !== 'word' || i < 2)) { const id = Object.values(c.places)[0][0], b = s.store[id], a = s.store[b.from]; log(`   ${c.type} ${c.rank}: "${c.from}" -> "${c.to}" @${s.docs[c.doc].name} (${c.carriers.length})\n      A ${a?.text}\n      B ${b.text}`); } for (const x of s.sums) log('   SUM', s.docs[x.doc].name, x.a, x.b, x.said, x.real.toFixed(1)); }
+  if (process.env.PRINT) { for (const s of top) log('@@' + JSON.stringify(s)); log('@A' + fs.readFileSync(path.join(path.dirname(OUT), 'about.json'), 'utf8')); }
   if (!top.length && !health.some(h => h[1])) process.exit(1);
 })().catch(e => { console.error(e); process.exit(1); });
 function hash(s) { let h = 5381; for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); }

@@ -1,6 +1,7 @@
 name: news
 on:
   workflow_dispatch:
+    inputs: { print: { description: 'Print the result in the log', type: boolean, default: false } }
   push:
     branches: [main]
     paths: ['robot/**', 'kulaktan.js', 'collect.js', '.github/workflows/site.yml']
@@ -21,6 +22,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: .state, key: state-, restore-keys: state- }
       - run: node robot/run.js
+        env: { PRINT: "${{ inputs.print && '1' || '' }}" }
       - uses: actions/cache/save@v4
         if: success()
         with: { path: .state, key: 'state-${{ github.run_id }}' }

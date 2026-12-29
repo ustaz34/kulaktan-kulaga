@@ -14,7 +14,7 @@
 
   // ---------- language ----------
   const STOP = set('ve ile bir bu şu o da de ki mi için gibi daha çok en ise ya veya ama ancak olan olarak the a an and or of to in on at is are was were it its that this with for by from as be been has have had');
-  const HEDGE = /(iddia|öne sür|ileri sür|olabil|muhteme|sanıl|tahmin|belki|yaklaşık|civarın|bekleniyor|düşünül|varsay|şüphesi|söylenti|doğrulanma|alleg|report(ed)?ly|\bmay\b|\bmight\b|\bcould\b|possibl|probabl|perhaps|approximately|\babout\b|roughly|\bseems?\b|believed|unconfirmed|suspected|estimat)/i;
+  const HEDGE = /(iddia|(?<!\p{L})öne sür|(?<!\p{L})ileri sür|olabil|muhteme|sanıl|tahmin|belki|yaklaşık|civarın|bekleniyor|düşünül|varsay|şüphesi|söylenti|doğrulanma|alleg|report(ed)?ly|\bmay\b|\bmight\b|\bcould\b|possibl|probabl|perhaps|approximately|\babout\b|roughly|\bseems?\b|believed|unconfirmed|suspected|estimat)/iu;
   const SOFT = /(değerlendiril|öngör|[ae]bil(ir|ec|diğ)|görün(üyor|mekte)|düşün|beklen)/i; // enough to keep a sentence uncertain, not enough to call its loss a change
   const SAID = /(göre\b|\bdedi\b|dediler|konuştu|açıkla|söyle(di|yen)|belirt|ifade|aktar|anlat|bildir|duyur|kaydet|kaydedil|öğrenil|paylaş|vurgula|savun|according to|\bsaid\b|\bsays\b|\btold\b|stated|announc|reported by)/i;
   const SOME = set('bazı kimi birkaç kısmen some several few partly'), ALL = set('tüm bütün hepsi her herkes tamamı tamamen all every everyone entire whole entirely');
