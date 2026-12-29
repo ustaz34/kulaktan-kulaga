@@ -49,11 +49,12 @@
   }
   const meta = (doc, ...names) => { for (const n of names) { const v = tidy(doc.querySelector(`meta[property="${n}"],meta[name="${n}"],meta[itemprop="${n}"]`)?.getAttribute('content')); if (v) return v; } return ''; };
   const noTags = h => new DOMParser().parseFromString('<!doctype html><html><head></head><body>' + String(h).replace(/<\/(p|div|h\d|li)>|<br\s*\/?>/gi, '\n') + '</body></html>', 'text/html').body.textContent;
+  const lines = e => { let s = ''; (function go(n) { for (const c of n.childNodes) { if (c.nodeType === 3) s += c.data.replace(/\s+/g, ' '); else if (/^br$/i.test(c.nodeName)) s += '\n'; else if (c.nodeType === 1 && !/^(script|style)$/i.test(c.nodeName)) go(c); } })(e); return s.split('\n').map(tidy).filter(Boolean).join('\n'); };
   function paragraphs(doc) { // the block whose own paragraphs hold the most text that is not links
     const sum = new Map();
     for (const p of doc.querySelectorAll('p,h2,h3')) {
       if (p.closest('nav,footer,aside,header,form,figure,[class*="comment"],[class*="related"],[id*="comment"]')) continue;
-      const t = tidy(p.textContent.replace(/\s+/g, ' ')), link = [...p.querySelectorAll('a')].reduce((s, a) => s + a.textContent.length, 0); if (t.length < 25 || link > t.length * 0.6) continue;
+      const t = lines(p), link = [...p.querySelectorAll('a')].reduce((s, a) => s + a.textContent.length, 0); if (t.length < 25 || link > t.length * 0.6) continue;
       for (let e = p.parentElement, k = 1; e && k < 4; e = e.parentElement, k++) { const o = sum.get(e) || { n: 0, ps: [] }; o.n += t.length / k; o.ps.push(t); sum.set(e, o); }
     }
     return [...sum.values()].sort((a, b) => b.n - a.n)[0]?.ps || [];
@@ -62,11 +63,11 @@
     const ld = jsonLd(doc); let ps = paragraphs(doc); const body = ld.articleBody ? noTags(ld.articleBody).split(/\n+/).map(tidy).filter(Boolean) : [];
     const flat = a => a.join(' ').replace(/\s+/g, ''); // some sites put only the opening line in one place and the rest in the other
     if (body.length) ps = flat(body).length > flat(ps).length * 0.6 ? body : flat(ps).includes(flat(body)) ? ps : [...body, ...ps];
-    const seen = new Set(), lines = ps.filter(t => { const k = t.toLocaleLowerCase('tr'); if (SKIP.test(t) || seen.has(k)) return false; seen.add(k); return true; });
+    const seen = new Set(), kept = ps.flatMap(t => t.split('\n')).filter(t => { const k = t.toLocaleLowerCase('tr'); if (SKIP.test(t) || seen.has(k)) return false; seen.add(k); return true; });
     const time = when(ld.datePublished) || when(meta(doc, 'article:published_time', 'datePublished', 'pubdate', 'publishdate')) || item.time || null;
     let host = ''; try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch { /* unknown address */ }
     const title = tidy(ld.headline ? noTags(ld.headline) : '') || meta(doc, 'og:title') || tidy(doc.title);
-    return { url: item.url || '', title, time, name: (item.source || meta(doc, 'og:site_name') || tidy(ld.publisher?.name) || host || '?').replace(/[|\n]/g, ' ').slice(0, 40), text: lines.join('\n').slice(0, 9000) };
+    return { url: item.url || '', title, time, name: (item.source || meta(doc, 'og:site_name') || tidy(ld.publisher?.name) || host || '?').replace(/[|\n]/g, ' ').slice(0, 40), text: kept.join('\n').slice(0, 9000) };
   }
 
   // ---------- same event? ----------

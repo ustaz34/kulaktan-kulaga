@@ -9,6 +9,7 @@ test('sentences: abbreviations, decimals and ordinals do not end one', () => {
 test('numbers: words, scales, separators', () => {
   const v = t => I.tokenize(t, true).filter(k => k.num !== null).map(k => k.num);
   assert.deepEqual(v('üç metre, 1.250 kişi, 1,5 milyon lira, yirmi beş yıl'), [3, 1250, 1.5e6, 25]);
+  assert.deepEqual(v('1667 noktada, bin 667 noktada, 81 bin 377 kişi, 1 milyon 600 bin lira, 24 milyon 800 bin, iki yüz elli kişi, 8 bin 18 araç'), [1667, 1667, 81377, 1.6e6, 24.8e6, 250, 8018]);
   assert.equal(I.number('1,250.5', false), 1250.5);
 });
 test('the Turkish example gives the family tree it was written from', () => {
@@ -55,4 +56,14 @@ test('two reports from one template about different events are not a changed cop
 test('texts that all lean on one institution say so', () => {
   const r = run([['A', 'SAKOM verilerine göre barajlarda doluluk yüzde 61 oldu.'], ['B', 'Kentteki barajların durumu açıklandı.\nSAKOM, doluluk oranının yüzde 61 olduğunu bildirdi.'], ['C', 'Yağışlar barajlara yaradı; SAKOM kayıtlarına göre oran yükseldi.']].map(([name, text], i) => ({ name, text, time: `1${i}:00` })));
   assert.equal(r.common.name, 'SAKOM'); assert.equal(r.common.docs.length, 3); assert.equal(run(E.tr).common, null);
+});
+test('false alarms seen in real news', () => {
+  const kinds = (a, b) => two(a, b).changes.map(c => c.type);
+  assert.deepEqual(kinds('Ekipler ilde 1667 noktada, 8 bin 18 araçla görev yapacak.', 'Ekipler ilde bin 667 noktada, 8 bin 18 araçla görev yapacak.'), []);
+  assert.deepEqual(kinds('Polis olayla ilgili iki şüpheliyi dün akşam yakaladı.', 'Polis olayla ilgili iki kişiyi dün akşam yakaladı.').filter(k => k === 'certain'), []);
+  assert.ok(!kinds('Oran geçen yıl yüzde 40 olarak hesaplandı burada.\nBu yıl oran yüzde 50 olarak hesaplandı burada.', 'Bu yıl oran yüzde 50 olarak hesaplandı burada.').includes('number'));
+  assert.deepEqual(I.splitSentences('Araç kaldırıldı.Ekipler geldi. SÜRÜCÜ GÖZALTINA ALINDI Polis inceleme başlattı.'), ['Araç kaldırıldı.', 'Ekipler geldi.', 'SÜRÜCÜ GÖZALTINA ALINDI', 'Polis inceleme başlattı.']);
+});
+test('the public digest carries clipped sentences only', () => {
+  const d = K.digest(run(E.tr)); assert.ok(d.changes.length > 3); assert.ok(d.store.every(s => s.text.length <= 230)); assert.ok(!JSON.stringify(d).includes('Kahveci Nuri')); const m = d.changes[0], s = d.store[m.places[m.doc][0]]; assert.deepEqual(s.fresh.map(([a, b]) => s.text.slice(a, b)), ['13']);
 });
